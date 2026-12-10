@@ -57,9 +57,11 @@ brew "libpq"
 brew "mysql-client"
 if Hardware::CPU.arm?
   brew "instantclienttap/instantclient/instantclient-arm64-basic"
+  brew "instantclienttap/instantclient/instantclient-arm64-sdk"
   brew "instantclienttap/instantclient/instantclient-arm64-sqlplus"
 else
   brew "instantclienttap/instantclient/instantclient-basic"
+  brew "instantclienttap/instantclient/instantclient-sdk"
   brew "instantclienttap/instantclient/instantclient-sqlplus"
 end
 brew "uv"

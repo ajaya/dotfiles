@@ -211,7 +211,7 @@ from each repository's `mise.toml`.
 | [Docker CLI](https://docs.docker.com/engine/reference/commandline/cli/) + Compose | Container CLI for app services | Docker context `colima` |
 | [AWS CLI](https://aws.amazon.com/cli/) | AWS command line | completion in `.bashrc`; `AWS_PROFILE` in `~/.bash_local` |
 | [jira-cli](https://github.com/ankitpokhrel/jira-cli) | Jira from the terminal (`jira`) | token in `~/.secrets` |
-| [Oracle Instant Client](https://www.oracle.com/database/technologies/instant-client.html) | `ruby-oci8` libraries and `sqlplus` | `OCI_DIR` in `~/.bash_local` |
+| [Oracle Instant Client](https://www.oracle.com/database/technologies/instant-client.html) | `ruby-oci8` libraries, SDK and `sqlplus` | `OCI_DIR` set in `.bash_profile` |
 | [uv](https://docs.astral.sh/uv/) | Python package and tool runner | standalone |
 
 Homebrew's Compose is a Docker CLI plugin. For `docker compose` to find it,

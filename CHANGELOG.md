@@ -4,6 +4,7 @@ All notable changes to these dotfiles are documented here.
 
 ## Unreleased
 
+- Oracle Instant Client comes only from Homebrew: the Brewfile adds the SDK and `.bash_profile` sets `OCI_DIR` to `$HOMEBREW_PREFIX/lib`, so ruby-oci8 no longer needs a hand-unpacked copy.
 - `install.sh` is a short entry point; its steps live in `install/` (`lib`, `links`,
   `packages`, `git`, `desktop`), a quarter less code in all.
 - Linux release tools come from mise (`os = ["linux"]` in `dotfiles-clis.toml`):

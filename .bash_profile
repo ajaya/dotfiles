@@ -69,8 +69,11 @@ done
 unset _dir
 export PATH
 
+# Oracle Instant Client (Brewfile basic + sdk): ruby-oci8 builds against the
+# libraries and sdk/include that Homebrew links into $HOMEBREW_PREFIX/lib.
+if [[ -d "${HOMEBREW_PREFIX:-/nonexistent}/lib/sdk/include" ]]; then
+  export OCI_DIR="$HOMEBREW_PREFIX/lib"
+fi
+
 # Interactive shell config
 [[ -s "$HOME/.bashrc" ]] && source "$HOME/.bashrc"
-
-# Hermes Agent command
-case ":$PATH:" in *":$HOME/.local/bin:"*) ;; *) export PATH="$HOME/.local/bin:$PATH" ;; esac
