@@ -6,7 +6,7 @@ This repository manages local shell/tooling configuration and an installer that 
 
 Security review focus areas:
 
-- `install.sh` package install and download/execute behavior
+- `install.sh` and `install/*.sh`: package install and download/execute behavior
 - handling of secrets and credentials (`~/.secrets`, `~/.bash_local`, git credentials)
 - machine-local vs tracked configuration boundaries
 
@@ -24,12 +24,10 @@ Security review focus areas:
 - Never prompt: non-interactive runs (`--yes`, or no TTY) use `sudo -n`; `--no-packages` uses no `sudo` and installs no system packages (only the user-level command-line clients through mise).
 - Do not replace a tool the host already provides (command on PATH) or link over a host-managed mise config (regular `config.toml` with `mise.lock` beside it).
 - Do not add package repositories.
-- The command-line clients (`.config/mise/conf.d/dotfiles-clis.toml`) are exact versions installed by mise, which verifies the published checksums (aqua registry, GitHub release digests); `confluence-cli` is an npm package installed with install scripts off.
+- Release binaries come through mise, not hand-written downloads: `.config/mise/conf.d/dotfiles-clis.toml` pins exact versions, and mise verifies each artifact against the aqua registry's checksums or GitHub's published asset digest (plus attestations where published). Its `os = ["linux"]` entries (smug, tealdeer, procs, sops, eza and the npm CLIs below) are what macOS gets from the Brewfile.
+- Direct downloads in the installer are limited to the mise bootstrap (checked against its `SHASUMS256.txt`), the Linux Nerd Fonts and the Ghostty AppImage (checked against pinned GitHub digests).
 
-Current checksum exceptions (the Iosevka and IosevkaTerm Nerd Font archives
-are checked against GitHub's published asset digests):
-
-- `procs` Linux zip from `dalance/procs`; upstream does not publish release checksums.
+Current checksum exceptions: none.
 
 Third-party build (pinned, checksum-verified):
 
@@ -42,11 +40,11 @@ VS Code: `vscode/merge-settings.py` writes only the tracked keys into the user
 settings file and refuses the keys other provisioning owns; extensions are
 installed by id from the Marketplace through the `code` CLI.
 
-Current npm-managed CLI installs:
+Linux npm CLIs managed by mise (`dotfiles-clis.toml`, exact versions):
 
-- `hunkdiff`
-- `@anthropic-ai/claude-code`
-- `@openai/codex`
+- `hunkdiff`, `@openai/codex`, `confluence-cli`: install scripts skipped.
+- `@anthropic-ai/claude-code`: install script allowed; it links the
+  package's native binary.
 
 Global npm CLIs managed by mise (`.config/mise/config.toml`, exact versions):
 

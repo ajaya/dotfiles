@@ -14,7 +14,7 @@ overwriting existing local config.
 Prefix shell commands with `rtk` when possible.
 
 ```bash
-rtk bash -n install.sh test/dry-run.sh test/idempotence.sh .bash_profile .bashrc .bash_aliases .bash_local.template .bash_functions.template
+rtk bash -n install.sh install/*.sh test/dry-run.sh test/idempotence.sh .bash_profile .bashrc .bash_aliases .bash_local.template .bash_functions.template
 shellcheck install.sh test/*.sh
 rtk test/dry-run.sh
 rtk test/idempotence.sh
@@ -52,12 +52,13 @@ case.
 
 | File | Purpose |
 | ---- | ------- |
-| `install.sh` | Cross-platform installer, symlink setup, local template creation |
+| `install.sh` | Installer entry point: options, step order, summary |
+| `install/*.sh` | Installer steps: `lib` (helpers), `links`, `packages` (brew/apt/dnf, mise), `git`, `desktop` (fonts, Ghostty, VS Code) |
 | `Brewfile` | macOS Homebrew formulae and casks |
 | `.config/mise/config.toml` | mise-managed tool versions |
 | `vscode/settings.json`, `vscode/extensions.txt` | Personal VS Code keys (merged, never replacing the file) and extensions |
 | `vscode/merge-settings.py` | JSONC-preserving merge of the tracked keys |
-| `.config/mise/conf.d/dotfiles-clis.toml` | gh, glab, jira, confluence, aws (pinned; installed on every machine) |
+| `.config/mise/conf.d/dotfiles-clis.toml` | CLIs mise installs on every machine (gh, glab, jira, confluence, aws), plus `os = ["linux"]` entries for what macOS gets from the Brewfile |
 | `.bash_profile` | Login shell environment and PATH setup |
 | `.bashrc` | Interactive shell startup |
 | `.bash_aliases` | Shared aliases and shell functions |
@@ -72,7 +73,8 @@ case.
 - Keep tracked templates generic and reusable.
 - When adding a tool, update all relevant places:
   - `Brewfile` for macOS
-  - `install.sh` for Linux
+  - `.config/mise/conf.d/dotfiles-clis.toml` with `os = ["linux"]` for Linux
+    (apt/dnf in `install/packages.sh` only for base packages)
   - `.config/mise/config.toml` if mise should manage it
   - `README.md` tool tables and usage sections
   - `CHANGELOG.md`

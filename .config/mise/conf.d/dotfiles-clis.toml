@@ -17,3 +17,15 @@
 glab = "1.131.0"                              # glab (GitLab CLI)
 gh = "2.105.0"                                # gh (GitHub CLI)
 "npm:confluence-cli" = "2.31.2"               # confluence (pchuri/confluence-cli)
+
+# Linux only: release binaries and npm CLIs that macOS gets from the Brewfile.
+# mise checks each download against GitHub's digest or the aqua registry's
+# checksums; no sudo, nothing in /usr/local.
+"github:ivaaaan/smug" = { version = "0.3.17", os = ["linux"] }       # smug (tmux sessions)
+tealdeer = { version = "1.8.1", os = ["linux"] }                    # tldr
+"github:dalance/procs" = { version = "0.14.11", os = ["linux"] }    # procs
+sops = { version = "3.13.3", os = ["linux"] }                       # sops
+"github:eza-community/eza" = { version = "0.23.5", os = ["linux"] }  # eza
+"npm:hunkdiff" = { version = "0.25.0", os = ["linux"] }             # hunk (Git pager)
+"npm:@anthropic-ai/claude-code" = { version = "2.1.337", os = ["linux"], npm_args = "--ignore-scripts=false" }  # claude: postinstall links the native binary
+"npm:@openai/codex" = { version = "0.175.0", os = ["linux"] }       # codex

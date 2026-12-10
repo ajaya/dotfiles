@@ -4,6 +4,21 @@ All notable changes to these dotfiles are documented here.
 
 ## Unreleased
 
+- `install.sh` is a short entry point; its steps live in `install/` (`lib`, `links`,
+  `packages`, `git`, `desktop`), a quarter less code in all.
+- Linux release tools come from mise (`os = ["linux"]` in `dotfiles-clis.toml`):
+  smug, tealdeer, procs, sops, eza, Hunk, Claude Code and Codex. No more hand-written
+  downloads, no sudo installs into `/usr/local/bin`, no eza apt repository, and no
+  checksum exception (mise checks procs against GitHub's digest). They install with
+  `--no-packages` too; hosts with a host-managed mise config no longer get them from
+  dotfiles. The smug completion step is gone (smug has no generator).
+- Each tool has one source: lazygit and lazydocker come from mise only (dropped from
+  the Brewfile), and atuin, zoxide and lazygit are pinned instead of `latest`.
+- `~/.local/bin` joins PATH in `.bashrc`, so non-login shells get it too; installer-appended
+  PATH lines with absolute home paths are gone. Keg-only `mysql-client` and `libpq` paths
+  no longer call `brew --prefix` on every login.
+- Starship: the `custom.jira` module is gone (its `jira-profile` script was never installed).
+- Git HTTPS credentials come from `gh` (`github.com`, `gist.github.com`) and `glab` (only the hosts in `DOTFILES_GITLAB_HOSTS`, space-separated) as per-host helpers in `~/.gitconfig.local`, called through mise's shims. Git Credential Manager is no longer configured or installed (cask dropped from the Brewfile), and macOS has no generic helper (`osxkeychain` stays off). One token per host, managed by the CLI that owns it.
 - direnv trusts `.envrc` files under `/opt/apps/dev` and `~/dev` without `direnv allow`
   (`.config/direnv/direnv.toml`, `[whitelist] prefix`); one anywhere else still asks.
 

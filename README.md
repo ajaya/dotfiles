@@ -117,9 +117,10 @@ cd /path/to/dotfiles && ./install.sh --yes --no-packages
   pinned tool is skipped when its command is already on PATH (the installer adds
   `~/.local/bin` and mise's shims to PATH first), so a host-installed version is
   never replaced. dnf/apt packages missing from every enabled repository are
-  skipped with a note (on EL10: `mysql` comes from `mysql8.4`; `eza` and
-  `tealdeer` have no package; fzf, fd, bat, ripgrep and git-delta need EPEL).
-- **Git.** An existing `~/.git-credentials` keeps working: on Linux the `store`
+  skipped with a note (on EL10: `mysql` comes from `mysql8.4`; fzf, fd, bat,
+  ripgrep and git-delta need EPEL).
+- **Git.** HTTPS credentials come from `gh` (GitHub) and `glab` (the GitLab
+  hosts in `DOTFILES_GITLAB_HOSTS`), one token per host. An existing `~/.git-credentials` keeps working: on Linux the `store`
   helper comes first. Commits and tags are signed only when a GPG secret key
   exists. `core.pager` is `hunk pager`, else `delta`, else Git's default.
 
@@ -160,10 +161,9 @@ git merge master && git push
 |------|-------------|--------|
 | [Git](https://git-scm.com/) | Version control with Hunk diffs, GPG signing, 35+ aliases | `.gitconfig`, `.gitignore_global` |
 | [Hunk](https://github.com/modem-dev/hunk) | Review-first terminal diff viewer | `.gitconfig` pager |
-| [lazygit](https://github.com/jesseduffield/lazygit) | Terminal UI for Git workflows | mise / Homebrew |
-| [gh](https://cli.github.com/) | GitHub CLI | `.config/gh/config.yml` |
-| [glab](https://gitlab.com/gitlab-org/cli) | GitLab CLI | `.config/glab-cli/aliases.yml` |
-| [Git Credential Manager](https://github.com/git-ecosystem/git-credential-manager) | HTTPS credential helper (macOS cask) | `~/.gitconfig.local` |
+| [lazygit](https://github.com/jesseduffield/lazygit) | Terminal UI for Git workflows | mise |
+| [gh](https://cli.github.com/) | GitHub CLI; Git's credential helper for github.com | `.config/gh/config.yml`, `~/.gitconfig.local` |
+| [glab](https://gitlab.com/gitlab-org/cli) | GitLab CLI; Git's credential helper for `DOTFILES_GITLAB_HOSTS` | `.config/glab-cli/aliases.yml`, `~/.gitconfig.local` |
 | [GnuPG](https://gnupg.org/) | GPG signing for git commits | signing config in `.gitconfig` |
 
 ### Editing And Text Navigation
@@ -194,7 +194,7 @@ git merge master && git push
 | [htop](https://htop.dev/) | Interactive process viewer | `.config/htop/htoprc` |
 | [procs](https://github.com/dalance/procs) | Modern `ps` replacement with color and tree view | aliased in `.bash_aliases` |
 | [dtop](https://dtop.dev/) | Terminal dashboard for Docker container monitoring | standalone |
-| [lazydocker](https://github.com/jesseduffield/lazydocker) | Terminal UI for Docker containers | mise / Homebrew |
+| [lazydocker](https://github.com/jesseduffield/lazydocker) | Terminal UI for Docker containers | mise |
 | [Smug](https://github.com/ivaaaan/smug) | Tmux session manager | layouts in `~/.config/smug/` |
 | [rsync](https://rsync.samba.org/) | File sync (newer than the macOS copy) | standalone |
 | [watch](https://gitlab.com/procps-ng/procps) | Re-run a command on an interval | standalone |
@@ -422,9 +422,14 @@ Configured in `.gitconfig` with Hunk as the pager.
 | `transfer.fsckObjects` | Verify object integrity |
 
 **Credentials:** Set per-platform by `install.sh` into `~/.gitconfig.local`.
-On Linux an existing `~/.git-credentials` keeps working (`store` first). Git
-Credential Manager is preferred when installed, with osxkeychain on macOS
-and libsecret/cache on Linux as fallbacks.
+Each host's own CLI supplies its token: `gh auth git-credential` for
+`github.com` and `gist.github.com`, and `glab auth git-credential` for each GitLab host listed
+in `DOTFILES_GITLAB_HOSTS` (space-separated; none by default), both
+through mise's shims so upgrades and GUI apps keep working. Log in once with
+`gh auth login` / `glab auth login --hostname <host>`. The generic helper is
+empty on macOS (no osxkeychain, no Git Credential Manager); on Linux an
+existing `~/.git-credentials` keeps working (`store` first), then
+libsecret or cache.
 
 **Signing and pager:** `install.sh` sets `commit.gpgsign`/`tag.gpgsign` to
 `true` only when GPG has a secret key (rerun it after adding one), and
@@ -797,7 +802,13 @@ Ignores: `.DS_Store`, macOS metadata (`._*`, `.Spotlight-V100`), editor files (`
 
 ```text
 dotfiles/
-├── install.sh                       # Package install + symlink + platform config
+├── install.sh                       # Entry point: options, step order, summary
+├── install/                         # Installer steps, sourced by install.sh
+│   ├── lib.sh                       #   state, platform, helpers
+│   ├── links.sh                     #   symlinks, local templates
+│   ├── packages.sh                  #   brew/apt/dnf, mise tools, completions
+│   ├── git.sh                       #   ~/.gitconfig.local
+│   └── desktop.sh                   #   fonts, Ghostty (Linux), VS Code
 ├── Brewfile                         # macOS Homebrew packages
 ├── README.md
 ├── CHANGELOG.md
@@ -874,23 +885,23 @@ All dotfiles detect and adapt to the current platform.
 | | macOS arm64 | macOS x86_64 | Linux arm64 | Linux x86_64 |
 |---|---|---|---|---|
 | Packages | Homebrew `/opt/homebrew` | Homebrew `/usr/local` | apt or dnf | apt or dnf |
-| Git credentials | Git Credential Manager or osxkeychain | Git Credential Manager or osxkeychain | Git Credential Manager, libsecret, or cache | Git Credential Manager, libsecret, or cache |
+| Git credentials | gh / glab per host | gh / glab per host | gh / glab per host, then store, libsecret or cache | gh / glab per host, then store, libsecret or cache |
 | GPG | Auto-detected | Auto-detected | Auto-detected | Auto-detected |
 | `ls` colors | `-G` | `-G` | `--color=auto` | `--color=auto` |
 | Ports | `lsof` | `lsof` | `ss` | `ss` |
 | File manager | `open .` | `open .` | `xdg-open .` | `xdg-open .` |
 | FZF path | `/opt/homebrew/opt/fzf` | `/usr/local/opt/fzf` | `/usr/share/doc/fzf` or `/usr/share/fzf` | `/usr/share/doc/fzf` or `/usr/share/fzf` |
 
-**Linux** (Ubuntu/Debian, Fedora/RHEL/AlmaLinux 9 and 10): `install.sh` installs the base packages apt/dnf offers (skipping ones already on PATH or in no enabled repository; it adds no repository), then installs mise which manages ruby, node, python, starship, atuin, zoxide, lazygit, and lazydocker. For other tools not in distro repos, it installs pinned release binaries, plus Hunk, Claude Code, and Codex CLI through npm after mise provisions Node. Checksums are verified when upstream publishes them; documented exceptions live in `SECURITY.md`.
+**Linux** (Ubuntu/Debian, Fedora/RHEL/AlmaLinux 9 and 10): `install.sh` installs the base packages apt/dnf offers (skipping ones already on PATH or in no enabled repository; it adds no repository), then installs mise (pinned, checksum-verified) and everything else through it, user-level and without sudo: ruby, node, python, starship, atuin, zoxide, lazygit and lazydocker from `.config/mise/config.toml`; the command-line clients plus smug, tealdeer, procs, sops, eza, Hunk, Claude Code and Codex CLI (the `os = ["linux"]` entries) from `.config/mise/conf.d/dotfiles-clis.toml`. mise checks every download against GitHub's digest or the aqua registry's checksums.
 
-Pinned direct-download tools are defined near the top of `install.sh`.
+The only direct downloads left are the mise bootstrap (`install/packages.sh`) and the Linux fonts and Ghostty AppImage (`install/desktop.sh`), each pinned with its checksum.
 
 ## Verification
 
 Run these before committing installer or documentation changes:
 
 ```bash
-rtk bash -n install.sh test/dry-run.sh test/idempotence.sh .bash_profile .bashrc .bash_aliases .bash_local.template .bash_functions.template
+rtk bash -n install.sh install/*.sh test/dry-run.sh test/idempotence.sh .bash_profile .bashrc .bash_aliases .bash_local.template .bash_functions.template
 shellcheck install.sh test/*.sh
 rtk test/dry-run.sh
 rtk test/idempotence.sh
@@ -903,7 +914,7 @@ HOMEBREW_NO_AUTO_UPDATE=1 rtk brew bundle check --file=Brewfile --verbose
 ## Adding New Dotfiles
 
 1. Add the file to the repo
-2. Add its path to `HOME_FILES` or `CONFIG_FILES` in `install.sh`
+2. Add its path to `HOME_FILES` or `CONFIG_FILES` in `install/links.sh`
 3. Run `./install.sh` -- idempotent (skips existing correct symlinks)
 
 ## Updating
