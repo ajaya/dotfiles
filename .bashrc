@@ -12,6 +12,11 @@ if [[ $OSTYPE == linux* && -f /etc/bashrc ]]; then
   source /etc/bashrc
 fi
 
+# User binaries (installers such as uv, mise and claude put them here), in
+# every bash, login or not. Installers that append their own PATH line to
+# this file are redundant: delete the line.
+[[ ":$PATH:" != *":$HOME/.local/bin:"* ]] && export PATH="$HOME/.local/bin:$PATH"
+
 # Host environment: a provisioned host may keep its tool environment in
 # ~/.bash.eba (PATH, mise, prompt, completion). Load it first, in every bash;
 # each step below skips what it already set up.
@@ -128,6 +133,3 @@ fi
 
 # Aliases
 [[ -f ~/.bash_aliases ]] && source ~/.bash_aliases
-
-# Source optional local shell helpers (code() wrapper, etc.)
-[ -f "$HOME/.config/local_kit/shell/code-profile.sh" ] && . "$HOME/.config/local_kit/shell/code-profile.sh"

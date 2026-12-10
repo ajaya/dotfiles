@@ -15,9 +15,11 @@
 #   .bash_profile
 #     -> brew shellenv (macOS)
 #     -> .secrets
+#     -> PATH (/usr/local/sbin, keg-only mysql-client and libpq)
 #     -> .bashrc
 #          -> brew shellenv (non-login shells, if not already set)
 #          -> /etc/bashrc (Linux)
+#          -> ~/.local/bin on PATH
 #          -> ~/.bash.eba (host environment, when present)
 #          -> mise shims (non-interactive only)
 #          -> [non-interactive stops here]
@@ -39,8 +41,8 @@
 # Suppress macOS bash deprecation warning
 [[ "$(uname -s)" == "Darwin" ]] && export BASH_SILENCE_DEPRECATION_WARNING=1
 
-# Homebrew (macOS)
-if [[ -x /opt/homebrew/bin/brew ]]; then
+# Homebrew (macOS); a nested login shell inherits it
+if [[ -z "${HOMEBREW_PREFIX:-}" && -x /opt/homebrew/bin/brew ]]; then
   eval "$(/opt/homebrew/bin/brew shellenv)"
 fi
 
@@ -56,14 +58,19 @@ if [[ -t 0 ]]; then
   export GPG_TTY
 fi
 
-# PATH
-export PATH="$HOME/.local/bin:/usr/local/sbin:$PATH"
+# PATH: /usr/local/sbin, then Homebrew's keg-only database clients (opt/
+# paths need no `brew --prefix` call). ~/.local/bin is added in .bashrc so
+# non-login shells get it too.
+for _dir in /usr/local/sbin \
+            "${HOMEBREW_PREFIX:-/nonexistent}/opt/mysql-client/bin" \
+            "${HOMEBREW_PREFIX:-/nonexistent}/opt/libpq/bin"; do
+  [[ -d "$_dir" && ":$PATH:" != *":$_dir:"* ]] && PATH="$_dir:$PATH"
+done
+unset _dir
+export PATH
 
 # Interactive shell config
 [[ -s "$HOME/.bashrc" ]] && source "$HOME/.bashrc"
 
-# Homebrew keg-only database clients
-if command -v brew &>/dev/null; then
-  [[ -d "$(brew --prefix mysql-client 2>/dev/null)/bin" ]] && export PATH="$(brew --prefix mysql-client)/bin:$PATH"
-  [[ -d "$(brew --prefix libpq 2>/dev/null)/bin" ]] && export PATH="$(brew --prefix libpq)/bin:$PATH"
-fi
+# Hermes Agent command
+case ":$PATH:" in *":$HOME/.local/bin:"*) ;; *) export PATH="$HOME/.local/bin:$PATH" ;; esac
