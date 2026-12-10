@@ -3,7 +3,7 @@
   "language"   : "en",
   "ignorePaths": [".git", ".bash-preexec.sh", ".claude", ".ruby-lsp", "LICENSE", "test/tmp"],
   "words"      : [
-    "alexkrechik", "ankitpokhrel", "appimage", "APPIMAGE", "bashmarks", "behaviour", "COLORTERM", "cucumberautocomplete", "Flathub", "kohler", "minisign", "mitchellh", "naumovs", "oderwat", "pascalreitermann", "pkgforge", "pycache", "Reitermann", "rgba", "sqldeveloper", "clis", "EPEL", "errexit", "initialise", "initialises", "psql", "repoquery", "shellcheck", "VERSINFO", "whatprovides", "gsub", "ivaaaan", "SCRIPTDIR", "SHASUMS",
+    "alexkrechik", "ankitpokhrel", "appimage", "APPIMAGE", "bashmarks", "behaviour", "COLORTERM", "cucumberautocomplete", "Flathub", "kohler", "minisign", "mitchellh", "naumovs", "oderwat", "pascalreitermann", "pkgforge", "pycache", "Reitermann", "rgba", "sqldeveloper", "clis", "EPEL", "errexit", "initialise", "initialises", "psql", "repoquery", "shellcheck", "VERSINFO", "whatprovides", "gsub", "ivaaaan", "SCRIPTDIR", "SHASUMS", "behavioural", "bootstrapper", "cutover", "dandavison", "downloaders", "fdfind", "generalises", "getsops", "sharkdp",
     "addrepo",          "almalinux",        "appdb",            "appsysdb",         "Atuin",
     "atuin",            "autocmd",          "autoindent",       "autostash",        "awscli",
     "batcat",           "BITWARDEN",        "catp",             "Catppuccin",       "cdspell",
