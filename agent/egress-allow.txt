@@ -1,0 +1,29 @@
+# Hosts the `agent` user may reach (HTTPS and SSH). One per line; resolved to addresses on every refresh.
+# Everything else is blocked for that user only. Edit here, then: sudo bin/agent-egress install (from the dotfiles checkout)
+
+# model APIs and agent sign-in
+api.anthropic.com
+claude.ai
+console.anthropic.com
+statsig.anthropic.com
+api.openai.com
+auth.openai.com
+chatgpt.com
+
+# git hosts
+github.com
+api.github.com
+codeload.github.com
+objects.githubusercontent.com
+raw.githubusercontent.com
+gitlab.com
+
+# package registries
+registry.npmjs.org
+pypi.org
+files.pythonhosted.org
+rubygems.org
+index.rubygems.org
+formulae.brew.sh
+ghcr.io
+pkg-containers.githubusercontent.com

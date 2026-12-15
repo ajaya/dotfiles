@@ -917,6 +917,9 @@ your phone (settings in `~/.config/secretd/approve-ha.env`); no answer means no.
 each repository's own hooks). `agent-transcript-scrub` redacts secrets in agent transcripts nightly at 03:30
 (launchd; log `~/Library/Logs/agent-transcript-scrub.log`).
 
+Design, research and the other agent tools (`agent-user-setup`, `agent-egress`, `cred-backup`):
+[docs/secrets/](docs/secrets/README.md).
+
 ```bash
 vim ~/.bash_local       # machine/project config
 ```

@@ -1,0 +1,15 @@
+# Codex for the `agent` user (unattended sessions). Installed by bin/agent-user-setup.
+# No approvals (nobody is there to answer); the sandbox limits writes to the working folder.
+approval_policy = "never"
+sandbox_mode = "workspace-write"
+
+[sandbox_workspace_write]
+# Dependencies and git need the network. The agent user holds no credentials of yours, so what it
+# could send is limited to the project folders it works in.
+network_access = true
+
+# Only core variables (HOME, PATH, USER, ...) reach commands; nothing credential-like.
+[shell_environment_policy]
+inherit = "core"
+ignore_default_excludes = false
+exclude = ["*PASSWORD*", "*PASSWD*", "*_PAT", "*SESSION*", "*CREDENTIAL*", "*COOKIE*", "DATABASE_URL", "*_DSN", "*WEBHOOK*"]

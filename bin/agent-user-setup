@@ -1,0 +1,127 @@
+#!/usr/bin/env bash
+# agent-user-setup - a separate macOS user, `agent`, for unattended AI agent sessions.
+#
+#   sudo bin/agent-user-setup            show what would change (nothing is changed)
+#   sudo bin/agent-user-setup --apply    do it
+#   sudo bin/agent-user-setup --check    verify the separation (without sudo: only the folder modes)
+#
+# The agent never touches your folders. It works on its own clones in /Users/agent/work, fetched from the
+# git host with its own scoped token, and pushes branches; you review and merge them as usual. Nothing it
+# writes (git hooks, scripts, .envrc) lands in a checkout you run as yourself.
+#
+# What --apply does:
+#   1. creates the hidden standard user `agent` (macOS asks for its password; keep it in Bitwarden)
+#   2. closes your home folder (chmod 700 ~) and /opt/apps (chmod 700) to other users
+#   3. gives `agent` its Claude Code and Codex settings (agent/user/ in dotfiles; @OWNER_HOME@ there becomes your home folder), a git identity and ~/work
+#   4. installs the secret scan for the agent's commits where it cannot edit it: /usr/local/libexec, hooked
+#      in through /etc/gitconfig for repositories under /Users/agent only
+#
+# Then: agent tokens (docs/secrets/README.md), egress rules (bin/agent-egress).
+set -euo pipefail
+
+AGENT=agent
+AH="/Users/$AGENT"
+OWNER="${SUDO_USER:-$(id -un)}"
+OWNER_HOME="$(dscl . -read "/Users/$OWNER" NFSHomeDirectory | awk '{print $2}')"
+HERE="$(cd "$(dirname "$(readlink -f "${BASH_SOURCE[0]}")")/.." && pwd)"
+TEMPLATES="$HERE/agent/user"
+SCAN_SRC="$HERE/bin/git-secret-scan"
+SCAN_DST="/usr/local/libexec/agent-git-secret-scan"
+GITCONF_AGENT="/etc/gitconfig.agent"
+
+mode=dry
+case "${1:-}" in
+  --apply) mode=apply ;;
+  --check) mode=check ;;
+  "") ;;
+  -h|--help) sed -n '2,20p' "$0" | sed 's/^# \{0,1\}//'; exit 0 ;;
+  *) echo "unknown option: $1 (see --help)" >&2; exit 2 ;;
+esac
+
+run() { if [[ $mode == apply ]]; then echo "+ $*"; "$@"; else echo "would run: $*"; fi; }
+fail=0
+ok()  { echo "ok   $*"; }
+bad() { echo "FAIL $*"; fail=1; }
+
+if [[ $mode == check ]]; then
+  if id "$AGENT" >/dev/null 2>&1; then ok "user $AGENT exists"; else bad "user $AGENT missing"; fi
+  for d in "$OWNER_HOME" /opt/apps; do
+    m="$(stat -f %Lp "$d")"
+    if [[ "$m" == 700 ]]; then ok "$d is 700"; else bad "$d is $m, want 700"; fi
+  done
+  if [[ $EUID -eq 0 ]] && id "$AGENT" >/dev/null 2>&1; then
+    for p in "$OWNER_HOME" "$OWNER_HOME/.ssh" "$OWNER_HOME/.secrets.d" "$OWNER_HOME/.claude" /opt/apps/dev; do
+      if sudo -u "$AGENT" ls "$p" >/dev/null 2>&1; then bad "$AGENT can list $p"; else ok "$AGENT cannot list $p"; fi
+    done
+    if grep -q -E '^[A-Z_]*(TOKEN|SECRET|PASSWORD|_KEY)[A-Z_]*=' <<<"$(sudo -u "$AGENT" -i env)"; then
+      bad "$AGENT login env has credentials"
+    else
+      ok "$AGENT env has no credentials"
+    fi
+    if [[ -x "$SCAN_DST" && "$(stat -f %Su "$SCAN_DST")" == root ]]; then ok "secret scan installed, root-owned"
+    else bad "secret scan missing or not root-owned: $SCAN_DST"; fi
+    probe="$AH/work/.scan-probe"
+    sudo -u "$AGENT" git init -q "$probe" 2>/dev/null || true
+    if grep -q agent-secret-scan <<<"$(sudo -u "$AGENT" git -C "$probe" hook list pre-commit 2>/dev/null)"; then
+      ok "$AGENT commits are scanned"
+    else
+      bad "$AGENT commits are not scanned"
+    fi
+    rm -rf "$probe"
+  else
+    echo "note: run with sudo to test what $AGENT can read"
+  fi
+  exit $fail
+fi
+
+[[ $EUID -eq 0 ]] || { echo "run with sudo (it creates a user and changes folder permissions)" >&2; exit 1; }
+[[ $mode == apply ]] || echo "Dry run: nothing changes. Add --apply to do it."
+
+# 1. user
+if id "$AGENT" >/dev/null 2>&1; then echo "user $AGENT exists"; else
+  run sysadminctl -addUser "$AGENT" -fullName "AI agent (unattended sessions)" -password - -home "$AH"
+  run createhomedir -c -u "$AGENT"
+  run dscl . create "/Users/$AGENT" IsHidden 1
+fi
+
+# 2. close home and /opt/apps
+run chmod 700 "$OWNER_HOME"
+run chmod 700 /opt/apps
+
+# 3. agent's settings, git identity, work folder
+for f in .claude/settings.json .codex/config.toml; do
+  [[ -f "$TEMPLATES/$f" ]] || { echo "missing template $TEMPLATES/$f" >&2; exit 1; }
+  run install -d -o "$AGENT" -g staff -m 700 "$AH/$(dirname "$f")"
+  if [[ $mode == apply ]]; then
+    sed "s|@OWNER_HOME@|$OWNER_HOME|g" "$TEMPLATES/$f" >"$AH/$f"; chown "$AGENT:staff" "$AH/$f"; chmod 600 "$AH/$f"
+    echo "+ installed $AH/$f"
+  else
+    echo "would install $TEMPLATES/$f -> $AH/$f (with your home folder filled in)"
+  fi
+done
+run install -d -o "$AGENT" -g staff -m 700 "$AH/work"
+run sudo -u "$AGENT" git config --global user.name "agent ($(scutil --get LocalHostName 2>/dev/null || hostname -s))"
+run sudo -u "$AGENT" git config --global user.email "agent@localhost.invalid"
+run sudo -u "$AGENT" git config --global init.defaultBranch master
+
+# 4. secret scan the agent cannot edit
+[[ -f "$SCAN_SRC" ]] || { echo "missing $SCAN_SRC" >&2; exit 1; }
+run install -d -o root -g wheel -m 755 /usr/local/libexec
+run install -o root -g wheel -m 755 "$SCAN_SRC" "$SCAN_DST"
+gitconf_agent="[hook \"agent-secret-scan\"]
+	event = pre-commit
+	command = $SCAN_DST pre-commit
+[hook \"agent-secret-scan-push\"]
+	event = pre-push
+	command = $SCAN_DST pre-push"
+if [[ $mode == apply ]]; then
+  printf '%s\n' "$gitconf_agent" >"$GITCONF_AGENT"; chown root:wheel "$GITCONF_AGENT"; chmod 644 "$GITCONF_AGENT"
+  echo "+ wrote $GITCONF_AGENT"
+else
+  echo "would write $GITCONF_AGENT (pre-commit and pre-push scan)"
+fi
+if ! grep -qx "$GITCONF_AGENT" <<<"$(git config --system --get-all "includeIf.gitdir:$AH/.path" 2>/dev/null)"; then
+  run git config --system --add "includeIf.gitdir:$AH/.path" "$GITCONF_AGENT"
+fi
+
+[[ $mode == apply ]] && echo "Done. Verify: sudo $0 --check"

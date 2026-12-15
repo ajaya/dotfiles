@@ -1,0 +1,40 @@
+{
+  "$comment": "Claude Code for the `agent` user (unattended sessions). Installed by bin/agent-user-setup. The OS user separation is the main control; these rules and the sandbox are a second layer (in bypass mode, deny rules stop the Read/Edit tools but were seen not to stop Bash reads).",
+  "env": {
+    "CLAUDE_CODE_SUBPROCESS_ENV_SCRUB": "1"
+  },
+  "permissions": {
+    "deny": [
+      "Read(/@OWNER_HOME@/**)",
+      "Read(~/.ssh/**)",
+      "Read(~/.gnupg/**)",
+      "Read(~/.aws/**)",
+      "Read(~/.config/gcloud/**)",
+      "Read(~/.netrc)",
+      "Read(~/.docker/config.json)",
+      "Read(~/.config/gh/hosts.yml)",
+      "Read(~/.claude.json)",
+      "Edit(/@OWNER_HOME@/**)",
+      "Edit(~/.ssh/**)",
+      "Edit(~/.gnupg/**)",
+      "Edit(~/.aws/**)",
+      "Edit(~/.config/gcloud/**)",
+      "Edit(~/.netrc)",
+      "Edit(~/.docker/config.json)",
+      "Edit(~/.config/gh/hosts.yml)",
+      "Edit(~/.claude.json)",
+      "Bash(security *)",
+      "Bash(sudo *)",
+      "Bash(su *)",
+      "Bash(dscl *)",
+      "Bash(launchctl *)",
+      "Bash(secret *)",
+      "Bash(git push --force*)",
+      "Bash(git push -f*)"
+    ]
+  },
+  "sandbox": {
+    "enabled": true,
+    "allowUnsandboxedCommands": false
+  }
+}

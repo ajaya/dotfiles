@@ -18,6 +18,9 @@ All notable changes to these dotfiles are documented here.
   Home Assistant by `secretd-approve-ha`, audit log). Client: `agent-secret`.
 - `git-secret-scan` (gitleaks, new in the Brewfile) as config hooks for every commit and push.
 - `agent-transcript-scrub` redacts secrets in agent transcripts; nightly launchd job (`install/launchd.sh`).
+- `docs/secrets/`: strategy, autonomous-agent recommendation, research report and the rotation redesign;
+  `cred-backup`, `agent-user-setup` and `agent-egress` with templates in `agent/`. Machine-specific notes go
+  in `docs/secrets/private/`, which is ignored.
 - Tests: `test/secret.sh`, `test/agent-run.sh`, `test/secretd.sh`, `test/git-secret-scan.sh`.
 - `install.sh` is a short entry point; its steps live in `install/` (`lib`, `links`,
   `packages`, `git`, `desktop`), a quarter less code in all.

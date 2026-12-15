@@ -1,0 +1,109 @@
+#!/usr/bin/env bash
+# agent-egress - network allowlist for the `agent` user (macOS pf). Other users are not affected.
+#
+#   bin/agent-egress rules             print the rules that would load (no sudo, changes nothing)
+#   sudo bin/agent-egress install      copy this script and the allowlist to root-owned places, load the rules,
+#                                      and refresh them at boot and every 30 minutes (LaunchDaemon)
+#   sudo bin/agent-egress status       loaded rules and blocked-packet counters
+#   sudo bin/agent-egress off          remove the rules and the LaunchDaemon
+#
+# The agent may reach the hosts in agent/egress-allow.txt (dotfiles) on ports 443 and 22, and DNS. Everything else
+# it sends (TCP and UDP) is refused at once. Hosts are resolved to addresses on each refresh, so a CDN host
+# also admits other sites sharing its addresses: this narrows exfiltration, it does not make it impossible.
+set -euo pipefail
+
+AGENT=agent
+ANCHOR="com.apple/agent-egress"
+ROOT_DIR=/usr/local/libexec/agent-egress
+ALLOW_INSTALLED=/etc/agent-egress/allow.txt
+PLIST=/Library/LaunchDaemons/local.agent-egress.plist
+HERE="$(cd "$(dirname "$(readlink -f "${BASH_SOURCE[0]}")")/.." && pwd)"
+ALLOW="$ALLOW_INSTALLED"
+[[ -f "$ALLOW" ]] || ALLOW="$HERE/agent/egress-allow.txt"
+
+hosts() { sed -e 's/#.*//' -e 's/[[:space:]]//g' "$ALLOW" | grep -v '^$'; }
+
+addresses() {
+  local h
+  for h in $(hosts); do
+    dscacheutil -q host -a name "$h" 2>/dev/null | awk '/^ip(v6)?_address:/ {print $2}'
+  done | sort -u
+}
+
+resolvers() {
+  scutil --dns | awk '/nameserver\[[0-9]+\]/ {print $3}' | sort -u
+}
+
+rules() {
+  local allow dns
+  allow="$(addresses | tr '\n' ' ')"
+  dns="$(resolvers | tr '\n' ' ')"
+  [[ -n "$allow" ]] || { echo "agent-egress: no host resolved; not producing rules" >&2; exit 1; }
+  cat <<EOF
+# agent-egress: generated $(date '+%Y-%m-%d %H:%M') from $ALLOW
+table <agent_allow> const { $allow}
+table <agent_dns> const { ${dns:-127.0.0.1 }}
+pass out quick on lo0 all
+pass out quick proto { tcp udp } from any to <agent_dns> port 53 user $AGENT keep state
+pass out quick proto tcp from any to <agent_allow> port { 443 22 } user $AGENT keep state
+pass out quick proto udp from any to <agent_allow> port 443 user $AGENT keep state
+block return out log quick proto { tcp udp } from any to any user $AGENT
+EOF
+}
+
+need_root() { [[ $EUID -eq 0 ]] || { echo "run with sudo" >&2; exit 1; }; }
+
+load() {
+  need_root
+  id "$AGENT" >/dev/null 2>&1 || { echo "user $AGENT does not exist (bin/agent-user-setup --apply)" >&2; exit 1; }
+  local f
+  f="$(mktemp)"
+  rules >"$f"
+  pfctl -q -a "$ANCHOR" -f "$f"
+  rm -f "$f"
+  pfctl -q -E 2>/dev/null || true
+}
+
+case "${1:-}" in
+  rules) rules ;;
+  refresh) load ;;
+  install)
+    need_root
+    install -d -o root -g wheel -m 755 "$ROOT_DIR" /etc/agent-egress
+    install -o root -g wheel -m 755 "$0" "$ROOT_DIR/agent-egress"
+    install -o root -g wheel -m 644 "$HERE/agent/egress-allow.txt" "$ALLOW_INSTALLED"
+    ALLOW="$ALLOW_INSTALLED"
+    cat >"$PLIST" <<EOF
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+  <key>Label</key><string>local.agent-egress</string>
+  <key>ProgramArguments</key>
+  <array><string>$ROOT_DIR/agent-egress</string><string>refresh</string></array>
+  <key>RunAtLoad</key><true/>
+  <key>StartInterval</key><integer>1800</integer>
+  <key>StandardErrorPath</key><string>/var/log/agent-egress.log</string>
+</dict>
+</plist>
+EOF
+    chown root:wheel "$PLIST"; chmod 644 "$PLIST"
+    launchctl bootout system/local.agent-egress 2>/dev/null || true
+    launchctl bootstrap system "$PLIST"
+    load
+    echo "agent-egress: installed; $(addresses | wc -l | tr -d ' ') addresses allowed"
+    ;;
+  status)
+    need_root
+    pfctl -a "$ANCHOR" -s rules 2>/dev/null
+    pfctl -a "$ANCHOR" -v -s rules 2>/dev/null | grep -A2 '^block' | grep -E 'Evaluations|Packets' || true
+    ;;
+  off)
+    need_root
+    launchctl bootout system/local.agent-egress 2>/dev/null || true
+    rm -f "$PLIST"
+    pfctl -q -a "$ANCHOR" -F all 2>/dev/null || true
+    echo "agent-egress: rules removed (pf itself stays as it was)"
+    ;;
+  *) sed -n '2,13p' "$0" | sed 's/^# \{0,1\}//'; exit 2 ;;
+esac
