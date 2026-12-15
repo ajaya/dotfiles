@@ -5,6 +5,7 @@
 #   1. Core          sudo, ls/eza, cat/bat, grep/rg, ps/procs, navigation
 #   2. System        update, disk, network, processes
 #   3. Utilities     weather, incognito, man pages, download, aliases
+#                    AI agents start through agent-run
 #   4. Compression   JPEG, PNG, PDF compression and conversion (macOS)
 
 # Platform detection (cached — avoids repeated subshell forks)
@@ -147,6 +148,13 @@ aliases() {
     !/^#/ && !/^[a-zA-Z0-9_]+\(\)/ && !/^[[:space:]]*$/ && !/alias / { fdesc = "" }
   ' ~/.bash_aliases
 }
+
+# AI coding agents start without credentials in their environment (bin/agent-run)
+for _agent in claude codex gemini copilot pi opencode hermes grok; do
+  # shellcheck disable=SC2139  # expand now: one alias per agent
+  command -v "$_agent" &>/dev/null && alias "$_agent=agent-run $_agent"
+done
+unset _agent
 
 # ── 4. Compression ──────────────────────────────────────────────────
 # Tools: jpegoptim, pngquant, oxipng, ghostscript, qpdf, img2pdf

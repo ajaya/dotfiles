@@ -25,6 +25,7 @@ gh = "2.105.0"                                # gh (GitHub CLI)
 tealdeer = { version = "1.8.1", os = ["linux"] }                    # tldr
 "github:dalance/procs" = { version = "0.14.11", os = ["linux"] }    # procs
 sops = { version = "3.13.3", os = ["linux"] }                       # sops
+age = { version = "1.4.0", os = ["linux"] }                         # age (bin/secret)
 "github:eza-community/eza" = { version = "0.23.5", os = ["linux"] }  # eza
 "npm:hunkdiff" = { version = "0.25.0", os = ["linux"] }             # hunk (Git pager)
 "npm:@anthropic-ai/claude-code" = { version = "2.1.337", os = ["linux"], npm_args = "--ignore-scripts=false" }  # claude: postinstall links the native binary

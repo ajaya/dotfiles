@@ -23,9 +23,9 @@ cd ~/dev/dotfiles
 The install script will:
 
 1. **Install packages** -- `brew bundle` on macOS; `apt`/`dnf`, pinned release installs, and selected npm CLI tools on Linux
-2. **Symlink dotfiles** -- 18 config files linked from the repo into `~` (an existing regular file is first copied to `~/.dotfiles-backup-<timestamp>/`, keeping its path)
+2. **Symlink dotfiles** -- 18 config files linked from the repo into `~` (an existing regular file is first copied to `~/.dotfiles-backup-<timestamp>/`, keeping its path), plus the `secret` and `agent-run` commands into `~/.local/bin`
 3. **Configure git** -- credential helper, GPG program, signing and pager set per machine (in `~/.gitconfig.local`)
-4. **Copy templates** -- `~/.secrets`, `~/.bash_local`, `~/.bash_functions`, and `~/.irbrc.local` created from templates (never overwritten)
+4. **Copy templates** -- `~/.bash_local`, `~/.bash_functions`, and `~/.irbrc.local` created from templates (never overwritten)
 
 The script is idempotent: a second run links nothing, backs up nothing, leaves
 `~/.gitconfig.local` and generated completions untouched, and exits 0. It exits
@@ -210,7 +210,7 @@ from each repository's `mise.toml`.
 | [Colima](https://github.com/abiosoft/colima) | Docker engine VM for macOS | `colima start --cpu 4 --memory 8` |
 | [Docker CLI](https://docs.docker.com/engine/reference/commandline/cli/) + Compose | Container CLI for app services | Docker context `colima` |
 | [AWS CLI](https://aws.amazon.com/cli/) | AWS command line | completion in `.bashrc`; `AWS_PROFILE` in `~/.bash_local` |
-| [jira-cli](https://github.com/ankitpokhrel/jira-cli) | Jira from the terminal (`jira`) | token in `~/.secrets` |
+| [jira-cli](https://github.com/ankitpokhrel/jira-cli) | Jira from the terminal (`jira`) | token in the vault: `secret run jira -- jira ...` |
 | [Oracle Instant Client](https://www.oracle.com/database/technologies/instant-client.html) | `ruby-oci8` libraries and `sqlplus` | `OCI_DIR` in `~/.bash_local` |
 | [uv](https://docs.astral.sh/uv/) | Python package and tool runner | standalone |
 
@@ -262,7 +262,7 @@ Shell loads in this order:
 ```text
 .bash_profile                         # login shell entry point
   -> brew shellenv                    #   Homebrew paths (macOS/Linuxbrew)
-  -> ~/.secrets                       #   API tokens, credentials (chmod 600)
+  -> ~/.secrets (no vault only)       #   old plain-text credentials; see Credentials
   -> .bashrc                          #   interactive shell config
        -> /etc/bashrc (Linux)         #     distribution defaults
        -> ~/.bash.eba (when present)  #     provisioned host environment
@@ -810,11 +810,13 @@ dotfiles/
 │   ├── git.sh                       #   ~/.gitconfig.local
 │   └── desktop.sh                   #   fonts, Ghostty (Linux), VS Code
 ├── Brewfile                         # macOS Homebrew packages
+├── bin/secret                       # Encrypted credential vault -> ~/.local/bin
+├── bin/agent-run                    # Starts AI agents without credentials -> ~/.local/bin
 ├── README.md
 ├── CHANGELOG.md
 ├── .gitignore
 │
-├── .bash_profile                    # Login shell (brew, PATH, secrets, history)
+├── .bash_profile                    # Login shell (brew, PATH, history)
 ├── .bashrc                          # Interactive shell (options, prompt, tools)
 ├── .bash_aliases                    # Aliases and functions
 ├── .bash-preexec.sh                 # Lib required by atuin
@@ -825,7 +827,6 @@ dotfiles/
 ├── .tmux.conf                       # Tmux (tpm, sessionx, powerkit)
 ├── .irbrc                           # Ruby IRB
 │
-├── .secrets.template                # Template -> ~/.secrets
 ├── .bash_local.template             # Template -> ~/.bash_local
 ├── .bash_functions.template         # Template -> ~/.bash_functions
 ├── .irbrc.local.template            # Template -> ~/.irbrc.local
@@ -849,7 +850,7 @@ dotfiles/
 
 | File | Purpose |
 |------|---------|
-| `~/.secrets` | Credentials and API tokens (chmod 600) |
+| `~/.secrets.d/` | Encrypted credentials (`secret`), names readable, values not |
 | `~/.bash_local` | Machine/project-specific config |
 | `~/.bash_functions` | Machine-specific functions (jlog, db helpers) |
 | `~/.irbrc.local` | Machine/project-specific IRB helpers |
@@ -868,14 +869,32 @@ Everything project-specific goes in `~/.bash_local` (not in the repo). The templ
 
 Machine-specific functions go in `~/.bash_functions` (e.g., Jira time logging, database helpers). See `.bash_functions.template`.
 
-Credentials go in `~/.secrets` (chmod 600, sourced from `.bash_profile`).
-Exported values in `~/.secrets` are inherited by child processes, so keep
-session tokens short-lived and prefer one-shell exports for sensitive temporary
-values.
+### Credentials
+
+Credentials live in an encrypted vault, `~/.secrets.d`, never in the login environment: anything exported
+there is inherited by every program, AI coding agents included. Each group is a sops dotenv file (names in
+clear text, values encrypted with age). On macOS the key sits in the Secure Enclave, so each use asks for
+Touch ID or your password; on Linux it is an age key file (mode 600).
+
+```bash
+secret init --recovery age1...        # once; keep the recovery key's private half offline
+secret import cloudflare ~/.secrets   # move old values in (lines using $VAR or $(...) are named, not copied)
+printf %s "$value" | secret set github GH_TOKEN   # or interactively: secret set github GH_TOKEN
+secret ls                             # groups and names, never values
+secret run cloudflare -- wrangler deploy          # values only in that command's environment
+secret run github,cloudflare -- ./deploy.sh
+```
+
+A machine without a vault still loads `~/.secrets` from `.bash_profile` and says so in interactive shells.
+Once the vault exists, `~/.secrets` is no longer loaded.
+
+AI agents (`claude`, `codex`, `gemini`, `copilot`, `pi`, `opencode`, `hermes`, `grok`) are aliased to
+`agent-run <agent>`, which removes credential-like variables from their environment and sets
+`CLAUDE_CODE_SUBPROCESS_ENV_SCRUB=1`. `AGENT_RUN_KEEP="NAME ..."` keeps a variable;
+`AGENT_RUN_VERBOSE=1` names what was removed.
 
 ```bash
 vim ~/.bash_local       # machine/project config
-vim ~/.secrets          # credentials and API tokens
 ```
 
 ## Cross-Platform Support
@@ -931,7 +950,7 @@ On another machine: `cd ~/dev/dotfiles && git pull`
 
 ```bash
 vim ~/.bash_local                  # configure for this machine
-vim ~/.secrets                     # add credentials
+secret init --recovery age1...     # credential vault (see Credentials)
 export DOTFILES_GIT_NAME="Your Name" DOTFILES_GIT_EMAIL="you@example.com"
 export DOTFILES_GITHUB_USERNAME="your-github-username"
 ./install.sh                       # apply machine-local git identity

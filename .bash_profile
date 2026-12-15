@@ -3,18 +3,19 @@
 # Cross-platform: macOS and Linux
 #
 # File Inventory:
-#   .bash_profile      Login env (brew, PATH, secrets)
+#   .bash_profile      Login env (brew, PATH)
 #   .bashrc            Interactive (shell opts, prompt, completions, tools)
 #   .bash_aliases      Aliases and helper functions
 #   .bash_local        Machine/project-specific config (not in repo)
 #   .bash_functions    Machine-specific functions (not in repo)
 #   .bash-preexec.sh   Third-party lib (required by atuin)
-#   .secrets           Credentials and API tokens (chmod 600)
+#   .secrets.d/        Encrypted credentials: `secret run GROUP -- cmd` (bin/secret)
+#   .secrets           Old plain-text credentials; loaded only on a machine without a vault
 #
 # Load Order:
 #   .bash_profile
 #     -> brew shellenv (macOS)
-#     -> .secrets
+#     -> .secrets (only without ~/.secrets.d)
 #     -> PATH (/usr/local/sbin, keg-only mysql-client and libpq)
 #     -> .bashrc
 #          -> brew shellenv (non-login shells, if not already set)
@@ -46,8 +47,19 @@ if [[ -z "${HOMEBREW_PREFIX:-}" && -x /opt/homebrew/bin/brew ]]; then
   eval "$(/opt/homebrew/bin/brew shellenv)"
 fi
 
-# Secrets
-[[ -f "$HOME/.secrets" ]] && source "$HOME/.secrets"
+# Credentials stay out of the login environment, where every program (AI agents included)
+# would inherit them. With a vault (~/.secrets.d, see bin/secret), commands get them through
+# `secret run GROUP -- cmd`. A machine without a vault still loads the old ~/.secrets.
+if [[ -f "$HOME/.secrets.d/identity.txt" ]]; then
+  # shellcheck disable=SC2088  # a display path
+  [[ -f "$HOME/.secrets" && -t 2 ]] \
+    && echo "~/.secrets is no longer loaded; move it into the vault (secret import) and delete it" >&2
+elif [[ -f "$HOME/.secrets" ]]; then
+  # shellcheck source=/dev/null
+  source "$HOME/.secrets"
+  # shellcheck disable=SC2088  # a display path
+  [[ -t 2 ]] && echo "~/.secrets puts credentials in every process's environment; see 'secret init'" >&2
+fi
 
 # Locale: Ruby tools expect UTF-8 (LANG only; LC_* settings still win)
 export LANG="${LANG:-en_US.UTF-8}"

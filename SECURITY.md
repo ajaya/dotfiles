@@ -57,11 +57,17 @@ Global npm CLIs managed by mise (`.config/mise/config.toml`, exact versions):
 ## Secrets Handling
 
 - Never store real secrets in this repo.
-- Use local files only:
-  - `~/.secrets` for credentials/tokens
-  - `~/.bash_local` for machine/project-specific configuration
-- Ensure `~/.secrets` permissions are restricted (`chmod 600 ~/.secrets`).
-- Values exported from `~/.secrets` are inherited by child processes. Prefer short-lived shell-local exports for session tokens such as `BW_SESSION`, and avoid storing long-lived secrets there unless the tool requires environment-variable auth.
+- Credentials live in the vault `~/.secrets.d` (`bin/secret`): sops dotenv files, values encrypted with
+  age. On macOS the key is in the Secure Enclave (`age-plugin-se`, Touch ID or password per use); on Linux an
+  age key file, mode 600. A recovery recipient's private key is kept offline.
+- Nothing secret is exported in shell startup: values reach a command only through
+  `secret run GROUP -- command`, decrypted into a pipe, never to disk. `secret ls` shows names only.
+- `.bash_profile` loads the old `~/.secrets` only on a machine without a vault, and says so; it is meant to
+  be imported (`secret import`) and deleted.
+- AI coding agents start through `bin/agent-run` (aliases in `.bash_aliases`), which drops credential-like
+  variables from their environment and sets `CLAUDE_CODE_SUBPROCESS_ENV_SCRUB=1`. It is a second layer: an
+  agent running as you can still ask for `secret run`, which prompts you.
+- `~/.bash_local` is for machine and project settings, not credentials.
 
 ## Supported Security Baseline
 
@@ -93,5 +99,5 @@ For pull requests touching installer logic, shell startup, git config, or secret
 - [ ] No remote release version is resolved dynamically at install time.
 - [ ] `./install.sh --dry-run` performs no writes or state mutations.
 - [ ] No secrets, tokens, or machine-local credentials are introduced into tracked files.
-- [ ] Machine-specific values are kept in local files (`~/.secrets`, `~/.bash_local`, `~/.gitconfig.local`).
+- [ ] Machine-specific values are kept in local files (`~/.bash_local`, `~/.gitconfig.local`); credentials in the vault (`secret`).
 - [ ] README/docs are updated when installer behavior or security assumptions change.

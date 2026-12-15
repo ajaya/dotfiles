@@ -1,0 +1,32 @@
+#!/usr/bin/env bash
+# agent-run - start an AI coding agent without credentials in its environment.
+#
+#   agent-run COMMAND [ARG...]     e.g. agent-run claude, agent-run codex
+#
+# Removes every variable whose name looks like a credential (TOKEN, KEY, SECRET, PASSWORD, PASS, AUTH,
+# CREDENTIAL, SESSION, COOKIE, PRIVATE, PAT, DSN, WEBHOOK, DATABASE_URL), keeps the rest (PATH, HOME,
+# CLAUDE_CONFIG_DIR, CODEX_HOME, terminal and tool settings), and asks Claude Code to scrub the
+# environment of the commands it runs. AGENT_RUN_KEEP="NAME ..." keeps named variables anyway;
+# AGENT_RUN_VERBOSE=1 lists the names removed. Values are never printed.
+#
+# A second layer: credentials belong in the vault (`secret run`), not in the shell environment.
+set -euo pipefail
+
+[[ $# -gt 0 ]] || { sed -n '2,12p' "$0" | sed 's/^# \{0,1\}//'; exit 2; }
+
+pattern='(TOKEN|KEY|SECRET|PASSWORD|PASSWD|PASS|AUTH|CREDENTIAL|SESSION|COOKIE|PRIVATE|_PAT$|^PAT_|DSN|WEBHOOK|DATABASE_URL)'
+# Names that match the pattern but hold no credential: agent sockets and shell-tool session ids
+keep=" ${AGENT_RUN_KEEP:-} SSH_AUTH_SOCK GPG_AGENT_INFO ATUIN_SESSION STARSHIP_SESSION_KEY __MISE_SESSION "
+removed=()
+while IFS= read -r name; do
+  [[ "$name" =~ ^[A-Za-z_][A-Za-z0-9_]*$ ]] || continue
+  upper="$(printf '%s' "$name" | tr '[:lower:]' '[:upper:]')"
+  if [[ "$upper" =~ $pattern && "$keep" != *" $name "* ]]; then
+    unset "$name"
+    removed+=("$name")
+  fi
+done < <(compgen -e)
+
+[[ "${AGENT_RUN_VERBOSE:-}" == 1 && ${#removed[@]} -gt 0 ]] && echo "agent-run: removed ${removed[*]}" >&2
+export CLAUDE_CODE_SUBPROCESS_ENV_SCRUB=1
+exec "$@"

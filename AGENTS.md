@@ -14,8 +14,10 @@ overwriting existing local config.
 Prefix shell commands with `rtk` when possible.
 
 ```bash
-rtk bash -n install.sh install/*.sh test/dry-run.sh test/idempotence.sh .bash_profile .bashrc .bash_aliases .bash_local.template .bash_functions.template
-shellcheck install.sh test/*.sh
+rtk bash -n install.sh install/*.sh test/*.sh bin/* .bash_profile .bashrc .bash_aliases .bash_local.template .bash_functions.template
+shellcheck install.sh test/*.sh bin/*
+rtk test/secret.sh
+rtk test/agent-run.sh
 rtk test/dry-run.sh
 rtk test/idempotence.sh
 rtk npx --yes cspell --no-progress --gitignore --dot "**/*"
@@ -31,7 +33,8 @@ case.
   secrets handling.
 - Never add real secrets, tokens, personal paths, host names, account names, or
   machine-specific credentials to tracked files.
-- Keep machine-specific values in local files such as `~/.secrets`,
+- Credentials go in the vault (`bin/secret`), never in shell startup or tracked
+  files. Keep machine-specific values in local files such as
   `~/.bash_local`, `~/.bash_functions`, `~/.irbrc.local`, or
   `~/.gitconfig.local`.
 - Do not use `curl | sh`, `wget | bash`, or dynamic "latest release" install

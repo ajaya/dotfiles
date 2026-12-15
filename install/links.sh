@@ -20,10 +20,12 @@ CONFIG_FILES=(
   .config/git/ignore
 )
 
+# Commands linked into ~/.local/bin
+BIN_FILES=(secret agent-run)
+
 # Machine-local files: created once from a template, never overwritten.
 # "template destination [mode]"
 TEMPLATES=(
-  ".secrets.template .secrets 600"
   ".bash_local.template .bash_local"
   ".bash_functions.template .bash_functions"
   ".irbrc.local.template .irbrc.local"
@@ -70,6 +72,9 @@ link_dotfiles() {
       continue
     fi
     link_file "$DOTFILES/$file" "$HOME/$file"
+  done
+  for file in "${BIN_FILES[@]}"; do
+    link_file "$DOTFILES/bin/$file" "$HOME/.local/bin/$file"
   done
 }
 

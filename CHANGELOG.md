@@ -4,6 +4,14 @@ All notable changes to these dotfiles are documented here.
 
 ## Unreleased
 
+- Credentials move to an encrypted vault, `~/.secrets.d`, managed by the new `secret` command
+  (linked into `~/.local/bin`): sops dotenv files encrypted with age, the key in the Secure Enclave on
+  macOS (`age-plugin-se`, new in the Brewfile; `age` pinned for Linux). `secret run GROUP -- cmd` puts
+  values in that command's environment only. `.bash_profile` no longer loads `~/.secrets` once a vault
+  exists; without one it still does, and says so. `.secrets.template` is gone.
+- AI coding agents start through the new `agent-run` (aliases in `.bash_aliases`), which drops
+  credential-like variables from their environment.
+- Tests: `test/secret.sh`, `test/agent-run.sh`.
 - `install.sh` is a short entry point; its steps live in `install/` (`lib`, `links`,
   `packages`, `git`, `desktop`), a quarter less code in all.
 - Linux release tools come from mise (`os = ["linux"]` in `dotfiles-clis.toml`):
