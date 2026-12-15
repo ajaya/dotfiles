@@ -1,0 +1,77 @@
+#!/usr/bin/env bash
+# bin/rotate-secret against a throwaway vault (plain age key) and a fake provider whose valid values live in a
+# file, with a file copy. Covers: adopt, status, a full rotation, a new value that fails, resume after a stop,
+# abort, and that no value lands on disk outside the vault.
+set -euo pipefail
+
+repo_root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+secret="$repo_root/bin/secret"
+rs="$repo_root/bin/rotate-secret"
+tmp="$(mktemp -d)"
+trap 'rm -rf "$tmp"' EXIT
+fail() { echo "FAIL: $*" >&2; exit 1; }
+
+export SECRETS_DIR="$tmp/vault" ROTATE_SECRET_DIR="$tmp/conf" ROTATE_SECRET_TEST=1 ROTATE_SECRET_FAKE="$tmp/valid"
+export SECRETD_UNLOCK_SOCKET="$tmp/none.sock"   # never pick up a real unlocked group
+age-keygen -o "$tmp/recovery.txt" 2>/dev/null
+"$secret" init --plain --recovery "$(age-keygen -y "$tmp/recovery.txt")" >/dev/null
+printf 'old-1' | "$secret" set svc ZZ_SVC_TOKEN
+printf 'me@example.invalid' | "$secret" set svc ZZ_SVC_EMAIL
+echo old-1 >"$tmp/valid"
+echo old-1 >"$tmp/copy"
+
+val() { "$secret" run svc -- sh -c "printf %s \"\${$1:-}\""; }
+
+# adopt proposes the token, not the e-mail
+out="$("$rs" adopt)"
+grep -q 'vault = "svc/ZZ_SVC_TOKEN"' <<<"$out" || fail "adopt missed the token"
+grep -q 'ZZ_SVC_EMAIL' <<<"$out" && fail "adopt proposed a non-secret"
+
+mkdir -p "$tmp/conf"
+cat >"$tmp/conf/credentials.toml" <<EOF
+[svc]
+vault = "svc/ZZ_SVC_TOKEN"
+provider = "fake"
+rotate_every = "30d"
+copies = ["file:$tmp/copy"]
+EOF
+
+# status: valid, never rotated, copy in sync
+st="$("$rs" status)"
+grep -E '^svc +svc/ZZ_SVC_TOKEN +valid +- +never .* 1/1' <<<"$st" >/dev/null || fail "status: $st"
+
+# full rotation
+"$rs" --yes svc 2>/dev/null || fail "rotation failed"
+new="$(val ZZ_SVC_TOKEN)"
+[[ "$new" == fake-* ]] || fail "vault not updated"
+[[ "$(cat "$tmp/copy")" == "$new" ]] || fail "copy not updated"
+grep -qx old-1 "$tmp/valid" && fail "old value not revoked"
+[[ -z "$(val ZZ_SVC_TOKEN__NEXT)$(val ZZ_SVC_TOKEN__PREV)" ]] || fail "leftover NEXT/PREV in the vault"
+python3 -c "import json,sys; r=json.load(open('$tmp/conf/state.json'))['svc']; sys.exit(0 if r.get('rotated_at') and 'step' not in r else 1)" \
+  || fail "rotation not recorded"
+
+# a new value that does not work: kept as __NEXT, vault value unchanged, abort drops it
+ROTATE_SECRET_FAKE_BROKEN=1 "$rs" --yes svc 2>/dev/null && fail "broken new value accepted"
+[[ "$(val ZZ_SVC_TOKEN)" == "$new" ]] || fail "vault changed after a failed check"
+[[ -n "$(val ZZ_SVC_TOKEN__NEXT)" ]] || fail "failed value not kept as __NEXT"
+"$rs" --yes svc 2>/dev/null && fail "started a new rotation over an unfinished one"
+"$rs" --yes abort svc 2>/dev/null || fail "abort failed"
+[[ -z "$(val ZZ_SVC_TOKEN__NEXT)" ]] || fail "abort left __NEXT"
+
+# stop after the swap, then resume to the end
+ROTATE_SECRET_FAIL_AT=copies "$rs" --yes svc 2>/dev/null && fail "test stop did not stop"
+grep -q UNFINISHED <<<"$("$rs" status)" || fail "status does not show the unfinished rotation"
+newer="$(val ZZ_SVC_TOKEN)"
+[[ "$newer" != "$new" && -n "$(val ZZ_SVC_TOKEN__PREV)" ]] || fail "not swapped before the stop"
+"$rs" --yes resume svc 2>/dev/null || fail "resume failed"
+[[ -z "$(val ZZ_SVC_TOKEN__PREV)" ]] || fail "resume left __PREV"
+grep -qx "$new" "$tmp/valid" && fail "resume did not revoke the previous value"
+
+# due and remind use the records
+ROTATE_SECRET_FAKE_EXPIRES="$(date -u -v+3d +%Y-%m-%d 2>/dev/null || date -u -d +3days +%Y-%m-%d)" "$rs" status >/dev/null
+grep -q 'svc' <<<"$("$rs" remind --dry-run)" || fail "remind did not report an expiry in 3 days"
+
+# no value outside the vault (state, registry, config dir)
+for v in old-1 "$new" "$newer"; do grep -rq -- "$v" "$tmp/conf" && fail "a value is stored in the config folder"; done
+
+echo "rotate-secret: all checks passed"

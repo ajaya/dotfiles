@@ -1,6 +1,7 @@
 # rotate-secret: review and redesign
 
-Status 2026-12-15. The old tool is `private/rotate-secret.legacy` (local only; was `~/.local/bin/rotate-secret`,
+Status 2026-12-15: **built** as `bin/rotate-secret` (tests: `test/rotate-secret.sh`). Not yet built: `where`
+(search for copies), `ssh:` and `github-actions:` copies. The old tool is `private/rotate-secret.legacy` (local only; was `~/.local/bin/rotate-secret`,
 written 2026-12-02). It no longer runs: it reads and writes `~/.secrets`, which the vault replaced.
 
 ## Review of the current tool

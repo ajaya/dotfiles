@@ -18,6 +18,9 @@ All notable changes to these dotfiles are documented here.
   Home Assistant by `secretd-approve-ha`, audit log). Client: `agent-secret`.
 - `git-secret-scan` (gitleaks, new in the Brewfile) as config hooks for every commit and push.
 - `agent-transcript-scrub` redacts secrets in agent transcripts; nightly launchd job (`install/launchd.sh`).
+- `rotate-secret`: rotates vault credentials and their copies as a resumable sequence kept in the vault
+  (no plaintext backups), with provider checks and expiry for GitHub, GitLab, Cloudflare, OpenAI, Anthropic,
+  Atlassian and Oracle; `status`, `due`, `resume`, `adopt`, and a daily `remind` job.
 - `docs/secrets/`: strategy, autonomous-agent recommendation, research report and the rotation redesign;
   `cred-backup`, `agent-user-setup` and `agent-egress` with templates in `agent/`. Machine-specific notes go
   in `docs/secrets/private/`, which is ignored.

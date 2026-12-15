@@ -18,6 +18,7 @@ scoped tokens, a network allowlist and phone approval for anything more.
 | `agent-run` | Starts an agent with credential-like variables removed from its environment (agent aliases in `.bash_aliases`) |
 | `git-secret-scan` | gitleaks before every commit and push (config hooks in `.gitconfig`) |
 | `agent-transcript-scrub` | Redacts secrets in agent transcripts; nightly launchd job |
+| `rotate-secret` | Rotates vault credentials and their copies; `status`, `due`, `resume`, `adopt`, `remind` (registry in `~/.config/rotate-secret/`) |
 | `cred-backup` | Adds credential files to an encrypted disk image before they are changed or deleted |
 | `agent-user-setup` | Creates the `agent` user for unattended runs (`sudo … --apply`, `--check`); templates in `agent/user/` |
 | `agent-egress` | Network allowlist for the `agent` user with pf (`rules`, `sudo … install`, `status`, `off`); hosts in `agent/egress-allow.txt` |

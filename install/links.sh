@@ -21,7 +21,7 @@ CONFIG_FILES=(
 )
 
 # Commands linked into ~/.local/bin
-BIN_FILES=(secret secretd secretd-approve-ha agent-run agent-secret agent-transcript-scrub git-secret-scan cred-backup)
+BIN_FILES=(secret secretd secretd-approve-ha agent-run agent-secret agent-transcript-scrub git-secret-scan cred-backup rotate-secret)
 
 # Machine-local files: created once from a template, never overwritten.
 # "template destination [mode]"

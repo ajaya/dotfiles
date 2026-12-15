@@ -917,6 +917,10 @@ your phone (settings in `~/.config/secretd/approve-ha.env`); no answer means no.
 each repository's own hooks). `agent-transcript-scrub` redacts secrets in agent transcripts nightly at 03:30
 (launchd; log `~/Library/Logs/agent-transcript-scrub.log`).
 
+**Rotation.** `rotate-secret` rotates vault credentials and their copies (glab, gh, Docker): `status`, `ID`,
+`due`, `resume`, `adopt`. Registry `~/.config/rotate-secret/credentials.toml` (no values); a 09:00 job sends a
+phone reminder when something is due. Design: [docs/secrets/rotate-secret-redesign.md](docs/secrets/rotate-secret-redesign.md).
+
 Design, research and the other agent tools (`agent-user-setup`, `agent-egress`, `cred-backup`):
 [docs/secrets/](docs/secrets/README.md).
 
