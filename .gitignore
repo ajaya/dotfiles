@@ -11,3 +11,6 @@ __pycache__/
 
 # Machine-specific security notes (inventories, audits, personal plan): never committed
 docs/secrets/private/
+
+# direnv: personal additions to .envrc
+.envrc.local
