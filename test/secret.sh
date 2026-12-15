@@ -42,6 +42,11 @@ out="$("$secret" import cloud "$tmp/old-secrets" 2>&1)"
 grep -q 'REF' <<<"$out" || fail "import did not report skipped REF"
 grep -q 'SUB' <<<"$out" || fail "import did not report skipped SUB"
 
+# import from a pipe (process substitution), so a subset never touches disk
+"$secret" import piped <(printf 'export PIPED_TOKEN="p-1"\n') >/dev/null
+[[ "$("$secret" ls piped)" == 'piped: PIPED_TOKEN' ]] || fail "import from a pipe failed"
+rm "$SECRETS_DIR/piped.env"
+
 # ls shows names only, never values
 listing="$("$secret" ls)"
 grep -q '^cloud: CF_API_TOKEN PLAIN SINGLE$' <<<"$listing" || fail "ls cloud wrong: $listing"
