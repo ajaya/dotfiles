@@ -16,6 +16,8 @@ DEFAULT_GLOBS = ["~/.claude*/projects", "~/.codex*/sessions", "~/.codex*/archive
 QUIET_SECONDS = 3600
 MIN_LEN = 8
 MARK = "«redacted»"
+# Too loose for transcripts: matches ordinary identifiers and hashes by the hundred thousand.
+SKIP_RULES = {"generic-api-key"}
 
 
 def scan(path, report):
@@ -44,7 +46,7 @@ def main():
             secrets_by_file = collections.defaultdict(set)
             for f in scan(d, report):
                 secret, path = f.get("Secret") or "", f.get("File") or ""
-                if len(secret) < MIN_LEN or MARK in secret:
+                if len(secret) < MIN_LEN or MARK in secret or f.get("RuleID") in SKIP_RULES:
                     continue
                 full = path if os.path.isabs(path) else os.path.join(d, path)
                 secrets_by_file[full].add(secret)
