@@ -36,6 +36,23 @@ rotate_every = "30d"
 copies = ["file:$tmp/copy"]
 EOF
 
+# the registry reader without tomllib (Python < 3.11) handles comments, also after values and inside strings
+python3 - "$rs" <<'PY' || fail "fallback registry reader"
+import builtins, importlib.machinery, importlib.util, sys
+loader = importlib.machinery.SourceFileLoader("rs", sys.argv[1])
+spec = importlib.util.spec_from_loader("rs", loader)
+m = importlib.util.module_from_spec(spec)
+loader.exec_module(m)
+real = builtins.__import__
+def no_tomllib(name, *a, **k):
+    if name == "tomllib":
+        raise ModuleNotFoundError(name)
+    return real(name, *a, **k)
+builtins.__import__ = no_tomllib
+d = m.load_toml('# top\n[a]\nvault = "g/N"   # note\ncopies = ["docker:x"]  # tail\nnote = "has # inside"\nn = 3\n')
+assert d == {"a": {"vault": "g/N", "copies": ["docker:x"], "note": "has # inside", "n": 3}}, d
+PY
+
 # status: valid, never rotated, copy in sync
 st="$("$rs" status)"
 grep -E '^svc +svc/ZZ_SVC_TOKEN +valid +- +never .* 1/1' <<<"$st" >/dev/null || fail "status: $st"
