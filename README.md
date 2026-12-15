@@ -893,6 +893,30 @@ AI agents (`claude`, `codex`, `gemini`, `copilot`, `pi`, `opencode`, `hermes`, `
 `CLAUDE_CODE_SUBPROCESS_ENV_SCRUB=1`. `AGENT_RUN_KEEP="NAME ..."` keeps a variable;
 `AGENT_RUN_VERBOSE=1` names what was removed.
 
+**Fewer prompts.** `secret unlock` (groups from `SECRET_UNLOCK` in `~/.bash_local`) asks once and keeps those
+groups in memory in `secretd` until `--for` runs out (default 10h), the screen locks, or `secret lock`;
+`secret run` then uses them without asking. Leave production and admin groups out, or list them in
+`~/.secrets.d/always-ask`. `SECRET_WRAP="brew:github? flarectl:cloudflare"` in `~/.bash_local` makes each
+tool fetch its group itself (`?`: only when unlocked, never ask).
+
+**Unattended agents** (a separate `agent` user) get credentials only through an agent lease:
+
+```bash
+secretd open --for 10h --raw ci-agent --action deploy=prod --standby cloudflare --approver secretd-approve-ha
+agent-secret ls | run GROUP -- cmd | exec ACTION args | request GROUP "reason"   # as the agent
+secretd status --agent; secretd log; secretd close
+```
+
+`--raw` hands values only for groups named `*-agent` (the agent's own scoped tokens). `--action` runs
+`~/.secrets.d/actions/NAME` with the group's values; the agent sees only its output, with the values redacted.
+`--standby` groups need a yes from the approver: `secretd-approve-ha` sends a Home Assistant notification to
+your phone (settings in `~/.config/secretd/approve-ha.env`); no answer means no. Groups in
+`~/.secrets.d/never-grant` are never served. Every request is logged to `~/.secrets.d/audit.log`, names only.
+
+**Leaks.** `git-secret-scan` runs gitleaks before every commit and push (config hooks in `.gitconfig`, alongside
+each repository's own hooks). `agent-transcript-scrub` redacts secrets in agent transcripts nightly at 03:30
+(launchd; log `~/Library/Logs/agent-transcript-scrub.log`).
+
 ```bash
 vim ~/.bash_local       # machine/project config
 ```

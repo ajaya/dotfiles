@@ -9,6 +9,7 @@ source "$DOTFILES/install/links.sh"     # symlinks and local templates
 source "$DOTFILES/install/packages.sh"  # brew/apt/dnf, mise tools, completions
 source "$DOTFILES/install/git.sh"       # ~/.gitconfig.local
 source "$DOTFILES/install/desktop.sh"   # fonts, Ghostty, VS Code
+source "$DOTFILES/install/launchd.sh"   # scheduled jobs (macOS)
 
 usage() {
   cat <<'EOF'
@@ -50,6 +51,7 @@ if $MISE_MANAGED; then echo "  mise:     global config is host-managed (config.t
 
 if $INSTALL_PACKAGES; then install_system_packages; fi
 link_dotfiles                # mise reads the linked config next
+install_launch_agents        # after the links: jobs run ~/.local/bin commands
 install_mise_tools
 configure_git                # after the tools: the pager and gh/glab helpers
 install_linux_desktop
@@ -69,7 +71,7 @@ if ! $ASSUME_YES; then
 
 Next steps:
   vim ~/.bash_local    # machine config; DOTFILES_GITLAB_HOSTS for glab
-  vim ~/.secrets       # credentials
+  secret init         # credentials vault (Touch ID); then: secret import GROUP FILE
   export DOTFILES_GIT_NAME='Your Name' DOTFILES_GIT_EMAIL='you@example.com'
   ./install.sh         # apply machine-local git identity
   gh auth login        # authenticate GitHub CLI

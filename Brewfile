@@ -55,6 +55,7 @@ brew "docker-compose"
 brew "sops"
 brew "age"            # encryption for sops and bin/secret
 brew "age-plugin-se"  # age keys in the Secure Enclave (Touch ID), for bin/secret
+brew "gitleaks"       # secret scan on commit and push (bin/git-secret-scan)
 brew "libpq"
 brew "mysql-client"
 if Hardware::CPU.arm?

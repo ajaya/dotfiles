@@ -156,6 +156,20 @@ for _agent in claude codex gemini copilot pi opencode hermes grok; do
 done
 unset _agent
 
+# Tools that need a vault group get it per command (bin/secret). Table in ~/.bash_local:
+#   SECRET_WRAP="brew:github? flarectl:cloudflare"   tool:group; "?" = use it only if unlocked, never ask
+# After `secret unlock` (morning, one Touch ID) the unlocked groups need no prompt.
+if [[ -f "${SECRETS_DIR:-$HOME/.secrets.d}/identity.txt" ]]; then
+  for _w in ${SECRET_WRAP:-}; do
+    _cmd="${_w%%:*}"; _grp="${_w#*:}"; _opt=""
+    [[ "$_grp" == *\? ]] && { _grp="${_grp%\?}"; _opt="--if-unlocked "; }
+    [[ "$_cmd" =~ ^[A-Za-z0-9_.-]+$ && "$_grp" =~ ^[A-Za-z0-9_.,-]+$ ]] || continue
+    command -v "$_cmd" &>/dev/null || continue
+    eval "$_cmd() { secret run $_opt$_grp -- command $_cmd \"\$@\"; }"
+  done
+  unset _w _cmd _grp _opt
+fi
+
 # ── 4. Compression ──────────────────────────────────────────────────
 # Tools: jpegoptim, pngquant, oxipng, ghostscript, qpdf, img2pdf
 # Install: brew bundle (see Brewfile)

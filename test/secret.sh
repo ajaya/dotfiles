@@ -72,6 +72,23 @@ printf 'tok-456' | "$secret" set demo API_TOKEN
 "$secret" unset demo API_TOKEN
 [[ ! -e "$SECRETS_DIR/demo.env" ]] || fail "empty group not removed"
 
+# unlock: values served from memory without decrypting; always-ask groups refused; lock forgets
+export SECRETD_UNLOCK_SOCKET="$tmp/u.sock" SECRETD_NO_LOCK_WATCH=1
+printf 'tok-789' | "$secret" set devgrp DEV_TOKEN
+printf 'cf-000' | "$secret" set cloud ZZ_TEST_CLOUD_TOKEN
+echo cloud >"$SECRETS_DIR/always-ask"
+"$secret" unlock cloud 2>/dev/null && fail "unlocked an always-ask group"
+"$secret" unlock devgrp --for 1m >/dev/null
+mv "$SECRETS_DIR/identity.txt" "$tmp/identity.saved"; : >"$SECRETS_DIR/identity.txt"  # decrypting now fails
+[[ "$("$secret" run devgrp -- bash -c 'printf %s "$DEV_TOKEN"')" == tok-789 ]] || fail "unlocked group not used"
+[[ "$(env -u ZZ_TEST_CLOUD_TOKEN "$secret" run --if-unlocked devgrp,cloud -- bash -c 'printf %s "${DEV_TOKEN:-}|${ZZ_TEST_CLOUD_TOKEN:-unset}"')" == 'tok-789|unset' ]] \
+  || fail "--if-unlocked did not skip the locked group quietly"
+"$secret" lock >/dev/null
+"$secret" run devgrp -- true 2>/dev/null && fail "group still usable after lock"
+mv "$tmp/identity.saved" "$SECRETS_DIR/identity.txt"
+grep -q '"op": "get"' "$SECRETS_DIR/audit.log" || fail "no audit entry"
+grep -q 'tok-789' "$SECRETS_DIR/audit.log" && fail "value in audit log"
+
 # decryption fails (wrong key, cancelled Touch ID): nothing is written, run does not start
 before="$(cat "$SECRETS_DIR/cloud.env")"
 mv "$SECRETS_DIR/identity.txt" "$tmp/identity.saved"; age-keygen -o "$SECRETS_DIR/identity.txt" 2>/dev/null

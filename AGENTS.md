@@ -14,10 +14,13 @@ overwriting existing local config.
 Prefix shell commands with `rtk` when possible.
 
 ```bash
-rtk bash -n install.sh install/*.sh test/*.sh bin/* .bash_profile .bashrc .bash_aliases .bash_local.template .bash_functions.template
-shellcheck install.sh test/*.sh bin/*
+rtk bash -n install.sh install/*.sh test/*.sh bin/secret bin/agent-run bin/git-secret-scan .bash_profile .bashrc .bash_aliases .bash_local.template .bash_functions.template
+shellcheck -x install.sh test/*.sh bin/secret bin/agent-run bin/git-secret-scan
+python3 -m py_compile bin/secretd bin/agent-secret bin/agent-transcript-scrub bin/secretd-approve-ha
 rtk test/secret.sh
 rtk test/agent-run.sh
+rtk test/secretd.sh
+rtk test/git-secret-scan.sh
 rtk test/dry-run.sh
 rtk test/idempotence.sh
 rtk npx --yes cspell --no-progress --gitignore --dot "**/*"

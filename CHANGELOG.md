@@ -11,7 +11,14 @@ All notable changes to these dotfiles are documented here.
   exists; without one it still does, and says so. `.secrets.template` is gone.
 - AI coding agents start through the new `agent-run` (aliases in `.bash_aliases`), which drops
   credential-like variables from their environment.
-- Tests: `test/secret.sh`, `test/agent-run.sh`.
+- `secret unlock` / `secret lock`: one Touch ID a day for low-value groups, held in memory by the new
+  `secretd` until a time limit or screen lock. `SECRET_WRAP` gives chosen tools their group automatically.
+- `secretd open`: credential leases for unattended agents running as another user (peer-uid checked
+  socket, reviewed action scripts with redacted output, standby groups approved on the phone through
+  Home Assistant by `secretd-approve-ha`, audit log). Client: `agent-secret`.
+- `git-secret-scan` (gitleaks, new in the Brewfile) as config hooks for every commit and push.
+- `agent-transcript-scrub` redacts secrets in agent transcripts; nightly launchd job (`install/launchd.sh`).
+- Tests: `test/secret.sh`, `test/agent-run.sh`, `test/secretd.sh`, `test/git-secret-scan.sh`.
 - `install.sh` is a short entry point; its steps live in `install/` (`lib`, `links`,
   `packages`, `git`, `desktop`), a quarter less code in all.
 - Linux release tools come from mise (`os = ["linux"]` in `dotfiles-clis.toml`):

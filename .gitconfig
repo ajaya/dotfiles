@@ -10,6 +10,15 @@
 [init]
 	defaultBranch = master
 
+# Secret scan before every commit and push, alongside each repository's own hooks (git 2.54+).
+# Turn off in one repository: git config hook.secret-scan-commit.enabled false
+[hook "secret-scan-commit"]
+	event = pre-commit
+	command = ~/.local/bin/git-secret-scan pre-commit
+[hook "secret-scan-push"]
+	event = pre-push
+	command = ~/.local/bin/git-secret-scan pre-push
+
 # ----------------------------------------------------------------------
 # Hunk (diff pager)
 # ----------------------------------------------------------------------

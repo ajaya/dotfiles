@@ -61,15 +61,15 @@
 # export ANSIBLE_VAULT_PASSWORD_FILE
 
 # ======================================================================
-# Machine-specific secrets (project tokens, DB passwords)
-# These can also live in ~/.secrets — your choice
+# Secrets: never export them here. They live in the vault (bin/secret, ~/.secrets.d).
 # ======================================================================
 
-# # Application tokens
-# export APP_API_TOKEN=""
-# export APP_UPLOAD_PASSWORD=""
-# export ORACLE_SYSTEM_PASSWORD=""
-# export ORACLE_APP_PASSWORD=""
+# Groups `secret unlock` opens for the day (one Touch ID each; ends at screen lock or after --for).
+# Keep production and admin credentials out: those ask on every use.
+# export SECRET_UNLOCK="github openai"
+
+# Tools that get a vault group automatically: tool:group, "?" = only if unlocked, never ask.
+# SECRET_WRAP="brew:github? flarectl:cloudflare"
 
 # # Cloudflare
 # export CLOUDFLARE_API_TOKEN=""
