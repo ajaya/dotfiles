@@ -183,23 +183,28 @@ install_mise_tools() {
   optional "command-line clients" bash -c 'cd "$HOME" && mise install --yes "$@"' _ "${tools[@]}"
 }
 
-# Bash completion files for tools that ship a generator. .bashrc skips any
-# command whose completion the host's environment already loaded.
+# Bash completion files for tools that ship a generator, in bash-completion's
+# own user folder: it loads a command's file the first time you complete it.
+# Files earlier versions wrote to ~/.local/etc/bash_completion.d are removed.
 generate_completions() {
-  local dir="$HOME/.local/etc/bash_completion.d" cfg tool comp
+  local dir="${XDG_DATA_HOME:-$HOME/.local/share}/bash-completion/completions" cfg tool comp
+  local old="$HOME/.local/etc/bash_completion.d"
   section "Generating bash completions..."
   if $DRY_RUN; then
     dry "Would write completion files under ~/${dir#"$HOME"/}"
     return
   fi
   mkdir -p "$dir"
+  for tool in glab gh; do
+    [[ -f "$old/$tool.bash" ]] && rm -f "$old/$tool.bash" && note "removed old ~/.local/etc/bash_completion.d/$tool.bash"
+  done
   # glab and gh write their config on any run; point them at a scratch dir.
   cfg="$(mktemp -d)"
   for tool in glab gh; do
     installed "$tool" || continue
     comp="$(GLAB_CONFIG_DIR="$cfg" GH_CONFIG_DIR="$cfg" "$tool" completion -s bash 2>/dev/null || true)"
     if [[ "$comp" == *complete* ]]; then
-      write_if_changed "$dir/$tool.bash" "$comp"
+      write_if_changed "$dir/$tool" "$comp"
       note "$tool"
     fi
   done

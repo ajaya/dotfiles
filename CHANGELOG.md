@@ -7,6 +7,10 @@ All notable changes to these dotfiles are documented here.
 - Rex is installed on macOS (Apple silicon) from its pinned DMG, checked by SHA-256 and Developer ID team; an
   existing Rex.app is left to update itself. The Antigravity CLI (`agy`) joins the Brewfile's AI agents, and
   `agy` starts through `agent-run` like the others.
+- Generated completions (gh, glab) move to bash-completion's own user folder,
+  `~/.local/share/bash-completion/completions`, and load on first use instead of at every shell start; the
+  installer removes its old copies from `~/.local/etc/bash_completion.d`, which `.bashrc` still reads for tools
+  that write there.
 - The documentation is reorganized: the README is an overview with the steps for each area; the installer and
   tool reference are in `docs/install.md` and `docs/tools.md`; credentials and agents in `docs/secrets/`.
 - Credentials move to an encrypted vault, `~/.secrets.d`, managed by the new `secret` command
