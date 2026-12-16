@@ -60,18 +60,30 @@ configure_git_credentials() {
   fi
 }
 
+# Sets GIT_SIGNING: true when gpg is installed and a signing key is configured
+# or gpg has a secret key. Writes nothing, so --dry-run uses it too.
+detect_git_signing() {
+  local gpg_path
+  GIT_SIGNING=false
+  gpg_path="$(command -v gpg 2>/dev/null || true)"
+  [[ -n "$gpg_path" ]] || return 0
+  if [[ -n "${DOTFILES_GIT_SIGNINGKEY:-}" ]]; then
+    GIT_SIGNING=true
+  # No keyring folder means no keys; listing would create one (and write in --dry-run).
+  elif [[ -d "${GNUPGHOME:-$HOME/.gnupg}" && -n "$("$gpg_path" --batch --list-secret-keys 2>/dev/null)" ]]; then
+    GIT_SIGNING=true
+  fi
+}
+
 # GPG: sign commits and tags only when a secret key exists, so a plain
 # `git commit` works on a host without one.
 configure_git_signing() {
   local gpg_path
-  GIT_SIGNING=false
+  detect_git_signing
   gpg_path="$(command -v gpg 2>/dev/null || true)"
   if [[ -n "$gpg_path" ]]; then
     git_local_set gpg.program "$gpg_path"
     note "gpg.program = $gpg_path"
-    if [[ -n "${DOTFILES_GIT_SIGNINGKEY:-}" || -n "$("$gpg_path" --batch --list-secret-keys 2>/dev/null)" ]]; then
-      GIT_SIGNING=true
-    fi
   else
     git_local_set gpg.program
   fi
@@ -87,6 +99,7 @@ configure_git_signing() {
 configure_git() {
   section "Configuring Git ($OS/$ARCH, ~/.gitconfig.local)..."
   if $DRY_RUN; then
+    detect_git_signing   # the VS Code step reports against the real value
     dry "Would configure credential helpers, gpg, pager and identity"
     return
   fi
