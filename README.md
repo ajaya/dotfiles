@@ -49,6 +49,7 @@ A host whose provisioning already set up the shell: `./install.sh --yes --no-pac
 | Start an AI agent | `claude`, `codex`, ... (aliases start them through `agent-run`, without credentials) |
 | Check credentials | `rotate-secret status`; `rotate-secret ID` to rotate one |
 | Back up a credential file before changing it | `cred-backup add PATH` |
+| Install a package only you use | `brew bundle add --global --describe NAME && brew bundle --global` ([your own packages](docs/install.md#your-own-homebrew-packages)) |
 | Reload the shell | `restart` |
 | List aliases and functions | `aliases`, `git aliases` |
 

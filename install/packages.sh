@@ -107,13 +107,19 @@ install_brewfile() {
   python3 -I "$DOTFILES/install/brew-skip.py" "$DOTFILES/Brewfile" > "$tmp/Brewfile" || rc=$?
   [[ $rc -eq 0 ]] && { brew bundle --file="$tmp/Brewfile" || rc=$?; }
   rm -rf "$tmp"
-  return "$rc"
+  [[ $rc -eq 0 ]] || return "$rc"
+  # Your own packages: Homebrew's global Brewfile (~/.Brewfile; record one with
+  # brew bundle add --global NAME). brew finds it; nothing happens without one.
+  if brew bundle list --global --all >/dev/null 2>&1; then
+    note "Installing your global Brewfile (brew bundle --global)..."
+    brew bundle --global
+  fi
 }
 
 install_system_packages() {
   section "Installing system packages..."
   if $DRY_RUN; then
-    dry "Would install packages ($([[ $OS == Darwin ]] && echo "brew bundle, skipping what is installed by other means" || echo "${PKG_MGR:-none}"))"
+    dry "Would install packages ($([[ $OS == Darwin ]] && echo "brew bundle: the Brewfile, skipping what is installed by other means, then your global Brewfile" || echo "${PKG_MGR:-none}"))"
   elif [[ $OS == Darwin ]]; then
     if installed brew; then
       install_brewfile

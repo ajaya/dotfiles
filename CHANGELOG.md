@@ -4,6 +4,8 @@ All notable changes to these dotfiles are documented here.
 
 ## Unreleased
 
+- `install.sh` also runs `brew bundle --global` when you have a global Brewfile (`~/.Brewfile`), so packages only
+  you use come back on a new Mac. Add them with `brew bundle add --global NAME`.
 - New default tools: overmind, tree, dust, ctop, asitop (Apple silicon) and pinentry-mac (the GPG passphrase
   prompt on macOS). On Linux, overmind, dust and ctop come pinned through mise and tree from apt/dnf.
 - `brew bundle` skips Brewfile entries already installed by other means, such as a standalone mise or the Ollama

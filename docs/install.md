@@ -179,6 +179,22 @@ Machine-specific functions go in `~/.bash_functions` (e.g., Jira time logging, d
 
 Credentials never go in these files: they go in the vault ([secrets](secrets/README.md)).
 
+### Your own Homebrew packages
+
+Packages only you use go in Homebrew's global Brewfile, `~/.Brewfile`, not in the dotfiles Brewfile. Record
+each one with Homebrew's own commands; `install.sh` runs `brew bundle --global` after the dotfiles Brewfile, so a
+new Mac gets them too.
+
+| Task | Command |
+|---|---|
+| Add a package (and install it) | `brew bundle add --global --describe NAME && brew bundle --global` |
+| Add an app | `brew bundle add --global --describe --cask NAME && brew bundle --global` |
+| Stop tracking one | `brew bundle remove --global NAME` (then `brew uninstall NAME` to remove it) |
+| See what is installed but listed nowhere | `brew bundle cleanup --global` (lists only; `--force` uninstalls) |
+
+`brew bundle cleanup --global` reads only `~/.Brewfile`, so it also lists the dotfiles Brewfile's packages: read
+its list before adding `--force`.
+
 ## Repository layout
 
 ```text
