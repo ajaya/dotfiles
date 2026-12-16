@@ -1,4 +1,5 @@
 # direnv: trust the .envrc files in my own checkouts without `direnv allow`.
 # An .envrc anywhere else still asks first. ("~/" is expanded by direnv.)
+# Adjust the prefixes to where your projects live.
 [whitelist]
 prefix = ["/opt/apps/dev", "~/dev"]

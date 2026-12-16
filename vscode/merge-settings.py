@@ -9,8 +9,8 @@ TRACKED  vscode/settings.json: the personal keys dotfiles owns
 KEY=JSON extra keys for this machine (platform terminal, commit signing)
 
 Only the tracked and extra keys are written. Every other key, comment and
-blank line in TARGET stays as it is, including keys another tool (EBA's
-Ansible) merges there; those are refused as tracked keys. A key whose value
+blank line in TARGET stays as it is, including keys another tool (a
+provisioned host's Ansible) merges there; those are refused as tracked keys. A key whose value
 already matches is left untouched, so a second run writes nothing. Prints
 "changed: KEY" per key written, or "unchanged".
 """

@@ -9,10 +9,10 @@ package_manager = "npm"
 [settings.ruby]
 compile = false
 
-# Versions EBA uses: ruby/node/python from the EBA app's .ruby-version and
-# mise.toml; starship, direnv and lazydocker from EBA's host tool lock. Hosts
-# whose provisioning owns ~/.config/mise/config.toml (a mise.lock beside it)
-# keep their own file: install.sh does not link this one there.
+# Versions follow a provisioned host's own pins: ruby/node/python from the app's
+# .ruby-version and mise.toml; starship, direnv and lazydocker from the host's
+# tool lock. A host whose provisioning owns ~/.config/mise/config.toml keeps its
+# own file: install.sh does not link this one there (docs/install.md#provisioned-hosts).
 [tools]
 ruby = "4.0.10"
 node = "26.13.1"

@@ -2,13 +2,11 @@
 # user-level (install.sh runs `mise install` for exactly these tools, also
 # with --no-packages). Each is defined only here.
 #
-# Hosts whose provisioning owns ~/.config/mise/config.toml (a regular file
-# with mise.lock beside it) do not get this file: their locked install reads
-# every conf.d/*.toml and would refuse tools its lock does not pin, so the
-# host's own lock provides these clients there.
+# Hosts whose provisioning owns ~/.config/mise/config.toml do not get this
+# file: docs/install.md#provisioned-hosts says why.
 #
-# Versions: aws-cli, jira-cli and glab as EBA's host tool lock pins them;
-# gh and confluence-cli at their latest release when pinned (2026-11-19).
+# Versions: aws-cli, jira-cli and glab as a provisioned host's tool lock pins
+# them; gh and confluence-cli at their latest release when pinned (2026-11-19).
 # confluence-cli runs on the global node (../config.toml).
 
 [tools]
