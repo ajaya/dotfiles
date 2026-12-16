@@ -61,6 +61,18 @@ the master copy and the recovery path (a second age recipient kept in Bitwarden 
 Naming: one file per service, `UPPER_SNAKE` variable names the tools already expect. Projects keep a
 `.env.example` and get real values through `secret run` or a `.envrc` that calls it (direnv), never a plain `.env`.
 
+A credential's name at the service (the token's name in the provider's dashboard) is its name where it is stored, so
+the dashboard says where to find and update each one:
+
+| Stored in | Name style | Example |
+|---|---|---|
+| vault (an environment variable) | `UPPER_SNAKE`, scope in the name | `CLOUDFLARE_EXAMPLE_COM_TOKEN` |
+| macOS keychain (`security -s`) | `lower-kebab` service name | `cloudflare-company-infra-token` |
+| a server's file | `service-scope-purpose` | `cloudflare-example-com-certbot` |
+
+One token per scope (a zone, a project): never one account-wide token shared by unrelated projects. A token in the
+dashboard that matches no stored name is unused: delete it.
+
 ### Cloud CLIs that keep their own token files
 
 | Tool | Change |
