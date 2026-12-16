@@ -108,8 +108,9 @@ install_brewfile() {
   [[ $rc -eq 0 ]] && { brew bundle --file="$tmp/Brewfile" || rc=$?; }
   rm -rf "$tmp"
   [[ $rc -eq 0 ]] || return "$rc"
-  # Your own packages: Homebrew's global Brewfile (~/.Brewfile; record one with
-  # brew bundle add --global NAME). brew finds it; nothing happens without one.
+  # Your own packages: Homebrew's global Brewfile (~/.homebrew/Brewfile or
+  # ~/.Brewfile; brew bundle add --global NAME). brew finds it; nothing
+  # happens without one.
   if brew bundle list --global --all >/dev/null 2>&1; then
     note "Installing your global Brewfile (brew bundle --global)..."
     brew bundle --global
