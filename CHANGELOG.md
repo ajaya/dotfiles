@@ -4,6 +4,7 @@ All notable changes to these dotfiles are documented here.
 
 ## Unreleased
 
+- VS Code: indent-rainbow and Oracle SQL Developer are no longer installed, and their settings are gone.
 - Rex is installed on macOS (Apple silicon) from its pinned DMG, checked by SHA-256 and Developer ID team; an
   existing Rex.app is left to update itself. The Antigravity CLI (`agy`) joins the Brewfile's AI agents, and
   `agy` starts through `agent-run` like the others.

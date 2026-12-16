@@ -50,16 +50,6 @@
   "git.ignoreMissingGitWarning": true,
   "git.openRepositoryInParentFolders": "never",
   "git.replaceTagsWhenPull": true,
-  "indentRainbow.colors": [
-    "rgba(255,255,64,0.07)",
-    "rgba(127,255,127,0.07)",
-    "rgba(255,127,255,0.07)",
-    "rgba(79,236,236,0.07)"
-  ],
-  "indentRainbow.ignoreErrorLanguages": [
-    "erb",
-    "html.erb"
-  ],
   "[json]": {
     "editor.defaultFormatter": "vscode.json-language-features"
   },
@@ -67,7 +57,6 @@
   "redhat.telemetry.enabled": false,
   "scm.diffDecorationsIgnoreTrimWhitespace": "true",
   "security.workspace.trust.untrustedFiles": "open",
-  "sqldeveloper.telemetry.enabled": false,
   "svg.preview.mode": "img",
   "terminal.explorerKind": "external",
   "terminal.integrated.accessibleViewPreserveCursorPosition": true,
