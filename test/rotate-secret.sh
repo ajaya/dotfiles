@@ -57,6 +57,15 @@ PY
 st="$("$rs" status)"
 grep -E '^svc +svc/ZZ_SVC_TOKEN +valid +- +never .* 1/1' <<<"$st" >/dev/null || fail "status: $st"
 
+grep -q REASON <<<"$st" || fail "status has no REASON column"
+
+# service unreachable: unknown with the reason, never INVALID or DUE, and remind stays quiet
+st="$(ROTATE_SECRET_FAKE_DOWN=1 "$rs" status)"
+grep -E '^svc +svc/ZZ_SVC_TOKEN +\? ' <<<"$st" >/dev/null || fail "unreachable not shown as ?: $st"
+grep -q unreachable <<<"$st" || fail "no reason for an unreachable service: $st"
+grep -Eq '^svc .* DUE( |$)' <<<"$st" && fail "unreachable marked DUE: $st"
+[[ -z "$("$rs" remind --dry-run)" ]] || fail "remind reported an unreachable service"
+
 # full rotation
 "$rs" --yes svc 2>/dev/null || fail "rotation failed"
 new="$(val ZZ_SVC_TOKEN)"
