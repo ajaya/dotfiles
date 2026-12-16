@@ -21,7 +21,7 @@ cd ~/dev/dotfiles
 
 The install script will:
 
-1. **Install packages** -- `brew bundle` on macOS; `apt`/`dnf`, pinned release installs, and selected npm CLI tools on Linux
+1. **Install packages** -- `brew bundle` on macOS, skipping Brewfile entries already installed by other means (a formula whose command is on PATH outside `/bin` and `/usr/bin`, a cask whose app or command exists; `install/brew-skip.py` names each one); `apt`/`dnf`, pinned release installs, and selected npm CLI tools on Linux
 2. **Symlink dotfiles** -- 18 config files linked from the repo into `~` (an existing regular file is first copied to `~/.dotfiles-backup-<timestamp>/`, keeping its path), plus the `secret` and `agent-run` commands into `~/.local/bin`
 3. **Configure git** -- credential helper, GPG program, signing and pager set per machine (in `~/.gitconfig.local`)
 4. **Copy templates** -- `~/.bash_local`, `~/.bash_functions`, and `~/.irbrc.local` created from templates (never overwritten)
@@ -164,7 +164,7 @@ All dotfiles detect and adapt to the current platform.
 
 **Linux** (Ubuntu/Debian, Fedora/RHEL/AlmaLinux 9 and 10): `install.sh` installs the base packages apt/dnf offers (skipping ones already on PATH or in no enabled repository; it adds no repository), then installs mise (pinned, checksum-verified) and everything else through it, user-level and without sudo: ruby, node, python, starship, atuin, zoxide, lazygit and lazydocker from `.config/mise/config.toml`; the command-line clients plus smug, tealdeer, procs, sops, eza, Hunk, Claude Code and Codex CLI (the `os = ["linux"]` entries) from `.config/mise/conf.d/dotfiles-clis.toml`. mise checks every download against GitHub's digest or the aqua registry's checksums.
 
-The only direct downloads left are the mise bootstrap (`install/packages.sh`) and the Linux fonts and Ghostty AppImage (`install/desktop.sh`), each pinned with its checksum.
+The only direct downloads left are the mise bootstrap (`install/packages.sh`) and the Linux fonts, the Ghostty AppImage and the Rex DMG (`install/desktop.sh`), each pinned with its checksum.
 
 ## Machine-specific config
 
@@ -188,8 +188,9 @@ dotfiles/
 │   ├── lib.sh                       #   state, platform, helpers
 │   ├── links.sh                     #   symlinks, local templates
 │   ├── packages.sh                  #   brew/apt/dnf, mise tools, completions
+│   ├── brew-skip.py                 #   Brewfile minus what other means installed
 │   ├── git.sh                       #   ~/.gitconfig.local
-│   └── desktop.sh                   #   fonts, Ghostty (Linux), VS Code
+│   └── desktop.sh                   #   fonts, Ghostty (Linux), Rex (macOS), VS Code
 ├── Brewfile                         # macOS Homebrew packages
 ├── bin/secret                       # Encrypted credential vault -> ~/.local/bin
 ├── bin/agent-run                    # Starts AI agents without credentials -> ~/.local/bin

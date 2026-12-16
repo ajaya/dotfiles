@@ -99,13 +99,24 @@ install_linux_packages() {
   done
 }
 
+# brew bundle on the Brewfile minus the entries already installed by other
+# means (a standalone mise, the Ollama app): install/brew-skip.py lists them.
+install_brewfile() {
+  local tmp rc=0
+  tmp="$(mktemp -d)"
+  python3 -I "$DOTFILES/install/brew-skip.py" "$DOTFILES/Brewfile" > "$tmp/Brewfile" || rc=$?
+  [[ $rc -eq 0 ]] && { brew bundle --file="$tmp/Brewfile" || rc=$?; }
+  rm -rf "$tmp"
+  return "$rc"
+}
+
 install_system_packages() {
   section "Installing system packages..."
   if $DRY_RUN; then
-    dry "Would install packages ($([[ $OS == Darwin ]] && echo "brew bundle" || echo "${PKG_MGR:-none}"))"
+    dry "Would install packages ($([[ $OS == Darwin ]] && echo "brew bundle, skipping what is installed by other means" || echo "${PKG_MGR:-none}"))"
   elif [[ $OS == Darwin ]]; then
     if installed brew; then
-      brew bundle --file="$DOTFILES/Brewfile"
+      install_brewfile
     else
       note "Homebrew not found; skipping the Brewfile"
     fi

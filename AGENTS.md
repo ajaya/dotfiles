@@ -16,12 +16,13 @@ Prefix shell commands with `rtk` when possible.
 ```bash
 rtk bash -n install.sh install/*.sh test/*.sh bin/secret bin/agent-run bin/git-secret-scan .bash_profile .bashrc .bash_aliases .bash_local.template .bash_functions.template
 shellcheck -x install.sh test/*.sh bin/secret bin/agent-run bin/git-secret-scan
-python3 -m py_compile bin/secretd bin/agent-secret bin/agent-transcript-scrub bin/secretd-approve-ha bin/rotate-secret
+python3 -m py_compile install/brew-skip.py bin/secretd bin/agent-secret bin/agent-transcript-scrub bin/secretd-approve-ha bin/rotate-secret
 rtk test/secret.sh
 rtk test/agent-run.sh
 rtk test/secretd.sh
 rtk test/git-secret-scan.sh
 rtk test/rotate-secret.sh
+rtk test/brew-skip.sh
 rtk test/dry-run.sh
 rtk test/idempotence.sh
 rtk npx --yes cspell --no-progress --gitignore --dot "**/*"
