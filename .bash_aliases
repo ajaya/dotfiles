@@ -234,21 +234,30 @@ pdfunlock() {
   if [[ $# -lt 1 ]]; then
     echo "Usage: pdfunlock <file.pdf> [file2.pdf ...]"; return 1
   fi
-  local pw=""
-  for input in "$@"; do
-    local output="${input%.pdf}_unlocked.pdf"
-    if qpdf --decrypt --password="" "$input" "$output" 2>/dev/null \
-       || qpdf --decrypt "$input" "$output" 2>/dev/null; then
-      echo "Unlocked: $output"
-    else
-      [[ -z "$pw" ]] && { read -rsp "Password: " pw; echo; }
-      if qpdf --decrypt --password="$pw" "$input" "$output"; then
+  # a subshell, so the trap that removes the 0600 password file cannot outlive the function; the password goes
+  # to qpdf through --password-file, not on its command line where ps shows it
+  (
+    pwfile=""
+    trap '[[ -z "$pwfile" ]] || rm -f "$pwfile"' EXIT
+    for input in "$@"; do
+      output="${input%.pdf}_unlocked.pdf"
+      if qpdf --decrypt --password="" "$input" "$output" 2>/dev/null \
+         || qpdf --decrypt "$input" "$output" 2>/dev/null; then
         echo "Unlocked: $output"
       else
-        echo "Failed:   $input"
+        if [[ -z "$pwfile" ]]; then
+          pwfile="$(umask 077; mktemp "${TMPDIR:-/tmp}/pdfunlock.XXXXXX")"
+          read -rsp "Password: " pw; echo
+          printf '%s\n' "$pw" >"$pwfile"; unset pw
+        fi
+        if qpdf --decrypt --password-file="$pwfile" "$input" "$output"; then
+          echo "Unlocked: $output"
+        else
+          echo "Failed:   $input"
+        fi
       fi
-    fi
-  done
+    done
+  )
 }
 
 # imgs2pdf <output.pdf> <files...> — convert images to PDF without re-encoding
