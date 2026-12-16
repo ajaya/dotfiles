@@ -206,7 +206,7 @@ install_mise_tools() {
   optional "command-line clients" bash -c 'cd "$HOME" && mise install --yes "$@"' _ "${tools[@]}"
 }
 
-# Bash completion files for tools that ship a generator, in bash-completion's
+# Bash completion files for gh, glab and mise, in bash-completion's
 # own user folder: it loads a command's file the first time you complete it.
 # Files earlier versions wrote to ~/.local/etc/bash_completion.d are removed.
 generate_completions() {
@@ -232,4 +232,8 @@ generate_completions() {
     fi
   done
   rm -rf "$cfg"
+  # mise installs its own into the same folder.
+  if installed mise && mise completion bash --install >/dev/null 2>&1; then
+    note "mise"
+  fi
 }
