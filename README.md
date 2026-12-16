@@ -9,9 +9,9 @@ Security policy: [SECURITY.md](SECURITY.md). Guidance for agents working in this
 
 | Area | What you get | Details |
 |---|---|---|
-| Install | One idempotent script for macOS, Linux and provisioned hosts; `--dry-run`, never prompts | [docs/install.md](docs/install.md) |
+| Install | One idempotent script for macOS, Linux and provisioned hosts; `--dry-run`, asks no questions | [docs/install.md](docs/install.md) |
 | Shell and tools | Bash with Starship, Atuin, FZF, zoxide, tmux, Ghostty; modern `ls`/`cat`/`grep`/`ps`; Vim | [docs/tools.md](docs/tools.md) |
-| Git | Hunk diffs, signing when a GPG key exists, 35+ aliases, one token per host from `gh`/`glab` | [docs/tools.md#git](docs/tools.md#git) |
+| Git | Hunk pager, signing when a GPG key exists, 35+ aliases, one token per host from `gh`/`glab` | [docs/tools.md#git](docs/tools.md#git) |
 | Runtimes | mise for Ruby, Node, Python and pinned CLIs (gh, glab, jira, confluence, aws) | [docs/install.md#command-line-clients](docs/install.md#command-line-clients) |
 | Machine settings | `~/.bash_local`, `~/.bash_functions`, `~/.gitconfig.local`, never in the repository | [docs/install.md#machine-specific-config](docs/install.md#machine-specific-config) |
 | Credentials | An encrypted vault (`secret`), Touch ID on macOS; nothing secret in the shell environment | [docs/secrets/](docs/secrets/README.md) |
@@ -29,9 +29,10 @@ cd ~/dev/dotfiles
 
 Then, once per machine:
 
-1. **Your settings:** `vim ~/.bash_local` (project paths, `SECRET_UNLOCK`, `DOTFILES_GITLAB_HOSTS`, ...).
+1. **Your settings:** `vim ~/.bash_local` (project paths, `SECRET_UNLOCK`, `DOTFILES_GITLAB_HOSTS`, ...), then
+   open a new shell or run `source ~/.bash_local`: the installer reads these variables from its own environment.
 2. **Git identity:** `export DOTFILES_GIT_NAME="Your Name" DOTFILES_GIT_EMAIL="you@example.com"`, then `./install.sh`
-   again to write `~/.gitconfig.local`.
+   again to write `~/.gitconfig.local` (and the GitLab credential helpers for `DOTFILES_GITLAB_HOSTS`).
 3. **Git hosts:** `gh auth login`; `glab auth login --hostname <host>` for each GitLab host.
 4. **Credential vault:** `secret init --recovery age1...` (keep the recovery key's private half offline), then
    `secret set GROUP NAME` for each credential. Moving from an old `~/.secrets` file: `secret import GROUP ~/.secrets`.

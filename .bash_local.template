@@ -15,6 +15,10 @@
 # AWS (set your own profile)
 # export AWS_PROFILE=your-profile
 
+# GitLab hosts whose Git credentials come from glab (space-separated; read by install.sh, so
+# source this file or open a new shell before rerunning ./install.sh)
+# export DOTFILES_GITLAB_HOSTS="gitlab.example.com gitlab.other.example"
+
 # Atuin sync server (default is https://api.atuin.sh)
 # export ATUIN_SYNC_ADDRESS="https://your-atuin-host.example.com"
 

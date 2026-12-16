@@ -16,37 +16,68 @@ cd ~/dev/dotfiles
 | Option | Effect |
 |--------|--------|
 | `--dry-run` | Print what would change; write nothing |
-| `--yes`, `-y` | Never prompt. Implied when stdin/stdout is not a terminal (`ssh host cmd`, Ansible, CI); `sudo` then runs as `sudo -n` and fails instead of asking for a password |
-| `--no-packages` | No `sudo` and no system packages: skip brew, apt/dnf, release downloads (Ghostty included), the full `mise install` and npm installs. Still does the user-level steps: links dotfiles, configures Git, copies templates, installs the [command-line clients](#command-line-clients) through mise (unless the host manages the global mise config), the Linux [fonts](#fonts) and the [VS Code](#vs-code) settings and extensions |
+| `--yes`, `-y` | Ask no questions. Implied when stdin/stdout is not a terminal (`ssh host cmd`, Ansible, CI); `sudo` then runs as `sudo -n` and fails instead of asking for a password. In a terminal without `--yes`, `sudo` may still ask for your password |
+| `--no-packages` | No `sudo` and no system packages: skip brew, apt/dnf, Ghostty, Rex and the full `mise install`. Still does the user-level steps: links dotfiles, the [launchd jobs](#scheduled-jobs-macos), Git config, templates, completions, the [command-line clients](#command-line-clients) through mise (unless the host manages the global mise config), the Linux [fonts](#fonts) and the [VS Code](#vs-code) settings and extensions |
 
-The install script will:
+The install script runs these steps, in this order:
 
-1. **Install packages** -- `brew bundle` on macOS, skipping Brewfile entries already installed by other means (a formula whose command is on PATH outside `/bin` and `/usr/bin`, a cask whose app or command exists; `install/brew-skip.py` names each one); `apt`/`dnf`, pinned release installs, and selected npm CLI tools on Linux
-2. **Symlink dotfiles** -- 18 config files linked from the repo into `~` (an existing regular file is first copied to `~/.dotfiles-backup-<timestamp>/`, keeping its path), plus the `secret` and `agent-run` commands into `~/.local/bin`
-3. **Configure git** -- credential helper, GPG program, signing and pager set per machine (in `~/.gitconfig.local`)
-4. **Copy templates** -- `~/.bash_local`, `~/.bash_functions`, and `~/.irbrc.local` created from templates (never overwritten)
+1. **System packages** (not with `--no-packages`). macOS: `brew bundle` on the `Brewfile`, skipping entries already
+   installed by other means (a formula whose command is on PATH outside `/bin` and `/usr/bin`, a cask whose app or
+   command exists; `install/brew-skip.py` names each one, and `brew bundle` skips them through
+   `HOMEBREW_BUNDLE_BREW_SKIP` and `HOMEBREW_BUNDLE_CASK_SKIP`), then `brew bundle --global` for
+   [your own packages](#your-own-homebrew-packages). Linux: the base packages in `install/packages.sh` through
+   apt or dnf (no repository is added). Debian and Ubuntu name two tools `fdfind` and `batcat`; when `fd` or `bat`
+   is missing, the installer links the Debian name as `~/.local/bin/fd` or `~/.local/bin/bat`.
+2. **Links**: the files in `HOME_FILES` and `CONFIG_FILES` become symlinks into the repository, and the commands in
+   `BIN_FILES` are linked into `~/.local/bin` (all three lists are in `install/links.sh`). An existing regular
+   file is first copied to `~/.dotfiles-backup-<timestamp>/`, keeping its path.
+3. **Scheduled jobs** (macOS): two launchd jobs ([below](#scheduled-jobs-macos)).
+4. **mise tools**: the full `mise install` (not with `--no-packages`), then the [command-line clients](#command-line-clients).
+5. **Git**: credential helpers, GPG program, signing and pager, written to `~/.gitconfig.local`
+   ([settings](#git-settings-the-installer-reads)).
+6. **Desktop**: Linux [fonts](#fonts) and [Ghostty](#ghostty); macOS [Rex](#rex); then the [VS Code](#vs-code) settings and
+   extensions when `code` is on PATH.
+7. **Completions**: `gh`, `glab` and `mise` completion files in `~/.local/share/bash-completion/completions`.
+8. **Templates**: `~/.bash_local`, `~/.bash_functions` and `~/.irbrc.local` are created from the `*.template`
+   files, never overwritten.
 
 The script is idempotent: a second run links nothing, backs up nothing, leaves
 `~/.gitconfig.local` and generated completions untouched, and exits 0. It exits
 non-zero when a step fails (an optional tool install failing is reported in the
 summary after everything else has run).
 
+## Scheduled jobs (macOS)
+
+`install/launchd.sh` writes two LaunchAgents to `~/Library/LaunchAgents` and loads them (also with `--no-packages`).
+Each runs daily and logs to `~/Library/Logs/<name>.log`:
+
+| Label | Time | Runs |
+|---|---|---|
+| `io.dotfiles.agent-transcript-scrub` | 03:30 | `agent-transcript-scrub`: redacts secrets in AI agent transcripts |
+| `io.dotfiles.rotate-secret-remind` | 09:00 | `rotate-secret remind`: phone notification when a credential is due (reads records only, decrypts nothing) |
+
+The jobs load only when `HOME` is the account's real home folder; with any other `HOME` (the tests') the plist is
+written and not loaded. Remove one with `launchctl bootout gui/$(id -u)/LABEL` and delete its plist.
+
+## Git settings the installer reads
+
+Set these in the environment before `./install.sh` (a variable in `~/.bash_local` counts once the shell has loaded it):
+
+| Variable | Effect |
+|---|---|
+| `DOTFILES_GIT_NAME`, `DOTFILES_GIT_EMAIL` | `user.name` and `user.email` in `~/.gitconfig.local` |
+| `DOTFILES_GIT_SIGNINGKEY` | `user.signingkey`, and turns commit and tag signing on when `gpg` is installed, even if it lists no secret key |
+| `DOTFILES_GITHUB_USERNAME` | A GitHub-specific username for `github.com` |
+| `DOTFILES_GITLAB_HOSTS` | Space-separated GitLab hosts that get `glab` as their credential helper |
+
 ## Command-line clients
 
-gh, glab, jira (`ankitpokhrel/jira-cli`), confluence (`pchuri/confluence-cli`)
-and aws (AWS CLI v2) come from `.config/mise/conf.d/dotfiles-clis.toml`, linked
-to `~/.config/mise/conf.d/`, with pinned versions on every platform. The
-installer runs `mise install` for exactly these tools, user-level and without
-`sudo`, also with `--no-packages`; mise's shims and activated paths put them
-ahead of any Homebrew or distro copy. Versions: aws-cli 2.41.1, jira-cli 1.7.0
-and glab 1.131.0 as EBA's host tool lock pins them; gh 2.105.0 and
-confluence-cli 2.31.2 (latest when pinned).
-
-On a host whose provisioning owns the global mise config (a regular
-`~/.config/mise/config.toml` with `mise.lock` beside it), the file is **not**
-linked and nothing is installed: that host's locked `mise install` reads every
-`conf.d/*.toml` and would refuse tools its lock does not pin, so the host's own
-lock provides the clients. There `--no-packages` is links and local config only.
+gh, glab, jira, confluence and aws come from `.config/mise/conf.d/dotfiles-clis.toml`, linked to
+`~/.config/mise/conf.d/`, with exact versions pinned there on every platform. The installer runs `mise install` for
+exactly these tools, user-level and without `sudo`, also with `--no-packages`; mise's shims and activated paths put
+them ahead of any Homebrew or distro copy. The same file's `os = ["linux"]` entries are the Linux tools macOS gets
+from the Brewfile. A host that manages its own mise config gets none of this: see
+[provisioned hosts](#provisioned-hosts).
 
 ## VS Code
 
@@ -64,41 +95,42 @@ When `code` is on PATH (also with `--no-packages`), the installer merges
   JSONC (comments, trailing commas).
 - **Keys other provisioning owns** are never written: `rubyLsp.rubyVersionManager`,
   `hadolint.hadolintPath`, `ansible.python.interpreterPath`,
-  `settingsSync.ignoredSettings` (EBA's Ansible merges them on its machines).
+  `settingsSync.ignoredSettings` (the host's Ansible merges them on its machines).
 - **Not tracked on purpose:** machine paths, Ruby formatter settings (Ruby LSP
   formats Ruby), personal connections, Copilot/chat/MCP keys, `yaml.schemas`,
   and `claudeCode.allowDangerouslySkipPermissions` (add it yourself).
-- Family-baseline extensions are not listed: EBA's repositories recommend them.
+- Extensions that the host's repositories already recommend are not listed.
 
 ## Fonts
 
 macOS: the Brewfile casks (Iosevka, Iosevka Term, JetBrains Mono Nerd Fonts).
 Linux (also with `--no-packages`, no `sudo`): Iosevka Nerd Font (VS Code) and
-IosevkaTerm Nerd Font (Ghostty), Nerd Fonts v3.5.1, in
-`~/.local/share/fonts/<name>NerdFont/` with their four base styles (Regular,
-Bold, Italic, Bold Italic; the archives' other weights would take ~1 GB), then
-`fc-cache`. Archives are checked against GitHub's published SHA-256 digests,
-downloaded into `~/.cache/dotfiles` and removed after unpacking; a `.sha256`
+IosevkaTerm Nerd Font (Ghostty) in `~/.local/share/fonts/<name>NerdFont/` with
+their four base styles (Regular, Bold, Italic, Bold Italic; the archives' other
+weights would take ~1 GB), then `fc-cache`. The release and the SHA-256 digests
+are pinned in `install/desktop.sh`; each archive is checked against its digest,
+downloaded into `~/.cache/dotfiles` and removed after unpacking, and a `.sha256`
 marker makes reruns download nothing.
 
 ## Ghostty
 
 macOS: the Brewfile cask. Linux (package path only, not `--no-packages`):
 Ghostty has no official Linux package, Flathub app or EPEL package, so the
-installer puts the pinned AppImage from
+installer puts the AppImage built by
 [pkgforge-dev/ghostty-appimage](https://github.com/pkgforge-dev/ghostty-appimage)
-(1.4.0, checked against GitHub's SHA-256 digest; its CI verifies upstream's
-minisign on the source) in `~/.local/opt/ghostty`, links `~/.local/bin/ghostty`
-and adds a desktop entry. It is skipped when a `ghostty` package is installed.
-`.config/ghostty/config` turns on `ssh-terminfo` and `ssh-env`, so Ghostty
-installs its terminfo on hosts it SSHes to.
+in `~/.local/opt/ghostty`, links `~/.local/bin/ghostty` and adds a desktop entry.
+The version and the SHA-256 digests are pinned in `install/desktop.sh` (the
+build's CI verifies upstream's minisign on the source). It is skipped when a
+`ghostty` package is installed. `.config/ghostty/config` turns on `ssh-terminfo`
+and `ssh-env`, so Ghostty installs its terminfo on hosts it SSHes to.
 
 ## Rex
 
 macOS on Apple silicon (package path only, not `--no-packages`): Rex has no Homebrew cask, so the installer
-downloads the pinned DMG (1.0.1, build 2422) into `~/.cache/dotfiles`, checks its SHA-256 and its Developer ID
-team, copies `Rex.app` into `/Applications` (or `~/Applications` when that is not writable) and deletes the DMG.
-An existing `Rex.app` is left alone: Rex updates itself. Its `rex` command is linked by the app.
+downloads the DMG pinned in `install/desktop.sh` (version and SHA-256) into `~/.cache/dotfiles`, checks the
+SHA-256, a `codesign` requirement naming the vendor's Developer ID team, and Gatekeeper's notarization check
+(`spctl --assess`), copies `Rex.app` into `/Applications` (or `~/Applications` when that is not writable) and
+deletes the DMG. An existing `Rex.app` is left alone: Rex updates itself. Its `rex` command is linked by the app.
 
 ## Provisioned hosts
 
@@ -118,7 +150,11 @@ cd /path/to/dotfiles && ./install.sh --yes --no-packages
 - **Host-managed mise.** When `~/.config/mise/config.toml` is a regular file with
   a `mise.lock` beside it, the provisioning owns the global mise config: the
   installer links neither dotfiles' mise config nor its `conf.d` file and runs
-  no `mise install` (no command-line clients, no npm CLIs).
+  no `mise install` (no command-line clients, no npm CLIs). A locked
+  `mise install` on such a host reads every `conf.d/*.toml` and would refuse tools
+  its lock does not pin, so the host's own lock provides the clients; there
+  `--no-packages` is links and local config only. This is the one full statement
+  of the rule; other documents link here.
 - **Tools already present stay.** Without `--no-packages`, every package and
   pinned tool is skipped when its command is already on PATH (the installer adds
   `~/.local/bin` and mise's shims to PATH first), so a host-installed version is
@@ -128,7 +164,7 @@ cd /path/to/dotfiles && ./install.sh --yes --no-packages
 - **Git.** HTTPS credentials come from `gh` (GitHub) and `glab` (the GitLab
   hosts in `DOTFILES_GITLAB_HOSTS`), one token per host. An existing `~/.git-credentials` keeps working: on Linux the `store`
   helper comes first. Commits and tags are signed only when a GPG secret key
-  exists. `core.pager` is `hunk pager`, else `delta`, else Git's default.
+  exists (or `DOTFILES_GIT_SIGNINGKEY` is set). `core.pager` is `hunk pager`, else `delta`, else Git's default.
 
 
 ## Branches
@@ -162,9 +198,15 @@ All dotfiles detect and adapt to the current platform.
 | File manager | `open .` | `open .` | `xdg-open .` | `xdg-open .` |
 | FZF path | `/opt/homebrew/opt/fzf` | `/usr/local/opt/fzf` | `/usr/share/doc/fzf` or `/usr/share/fzf` | `/usr/share/doc/fzf` or `/usr/share/fzf` |
 
-**Linux** (Ubuntu/Debian, Fedora/RHEL/AlmaLinux 9 and 10): `install.sh` installs the base packages apt/dnf offers (skipping ones already on PATH or in no enabled repository; it adds no repository), then installs mise (pinned, checksum-verified) and everything else through it, user-level and without sudo: ruby, node, python, starship, atuin, zoxide, lazygit and lazydocker from `.config/mise/config.toml`; the command-line clients plus smug, tealdeer, procs, sops, eza, Hunk, Claude Code and Codex CLI (the `os = ["linux"]` entries) from `.config/mise/conf.d/dotfiles-clis.toml`. mise checks every download against GitHub's digest or the aqua registry's checksums.
+**Linux** (Ubuntu/Debian, Fedora/RHEL/AlmaLinux 9 and 10): `install.sh` installs the base packages apt/dnf offers
+(`APT_PACKAGES` and `DNF_PACKAGES` in `install/packages.sh`; it skips ones already on PATH or in no enabled
+repository and adds no repository), then installs mise (the version pinned in `install/packages.sh`, checksum-verified)
+and everything else through it, user-level and without sudo: the tools in `.config/mise/config.toml`, the command-line
+clients, and the `os = ["linux"]` entries in `.config/mise/conf.d/dotfiles-clis.toml`. mise checks every download
+against GitHub's digest or the aqua registry's checksums.
 
-The only direct downloads left are the mise bootstrap (`install/packages.sh`) and the Linux fonts, the Ghostty AppImage and the Rex DMG (`install/desktop.sh`), each pinned with its checksum.
+The only direct downloads left are the mise bootstrap (`install/packages.sh`) and the Linux fonts, the Ghostty AppImage
+and the Rex DMG (`install/desktop.sh`), each pinned with its checksum.
 
 ## Machine-specific config
 
@@ -199,51 +241,21 @@ its list before adding `--force`.
 
 ## Repository layout
 
-```text
-dotfiles/
-├── install.sh                       # Entry point: options, step order, summary
-├── install/                         # Installer steps, sourced by install.sh
-│   ├── lib.sh                       #   state, platform, helpers
-│   ├── links.sh                     #   symlinks, local templates
-│   ├── packages.sh                  #   brew/apt/dnf, mise tools, completions
-│   ├── brew-skip.py                 #   Brewfile entries other means installed (brew bundle skips them)
-│   ├── git.sh                       #   ~/.gitconfig.local
-│   └── desktop.sh                   #   fonts, Ghostty (Linux), Rex (macOS), VS Code
-├── Brewfile                         # macOS Homebrew packages
-├── bin/secret                       # Encrypted credential vault -> ~/.local/bin
-├── bin/agent-run                    # Starts AI agents without credentials -> ~/.local/bin
-├── README.md
-├── CHANGELOG.md
-├── .gitignore
-│
-├── .bash_profile                    # Login shell (brew, PATH, history)
-├── .bashrc                          # Interactive shell (options, prompt, tools)
-├── .bash_aliases                    # Aliases and functions
-│
-├── .gitconfig                       # Git (Hunk, GPG, 35+ aliases)
-├── .gitignore_global                # Global gitignore
-├── .vimrc                           # Vim (vim-plug, 6 plugins)
-├── .tmux.conf                       # Tmux (tpm, sessionx, powerkit)
-├── .irbrc                           # Ruby IRB
-│
-├── .bash_local.template             # Template -> ~/.bash_local
-├── .bash_functions.template         # Template -> ~/.bash_functions
-├── .irbrc.local.template            # Template -> ~/.irbrc.local
-├── SECURITY.md                      # Security policy
-├── LICENSE                          # MIT License
-│
-├── .config/
-│   ├── starship.toml                # Prompt theme
-│   ├── atuin/config.toml            # History sync
-│   ├── mise/config.toml             # Tool versions (ruby, node, python, etc.)
-│   ├── mise/conf.d/dotfiles-clis.toml  # gh, glab, jira, confluence, aws
-│   ├── ghostty/config               # Terminal emulator
-│   ├── fd/ignore                    # File finder ignores
-│   ├── htop/htoprc                  # Process viewer
-│   ├── gh/config.yml                # GitHub CLI
-│   ├── glab-cli/aliases.yml         # GitLab CLI
-│   └── git/ignore                   # Git ignore (XDG)
-```
+| Path | Contents |
+|---|---|
+| `install.sh`, `install/` | Entry point and its steps (`lib`, `links`, `packages`, `git`, `desktop`, `launchd`, `brew-skip.py`) |
+| `bin/` | Commands linked into `~/.local/bin` (`BIN_FILES` in `install/links.sh`), plus `agent-user-setup` and `agent-egress`, which run from the checkout |
+| `agent/` | Settings templates and the network allowlist for the unattended `agent` user |
+| `.bash_profile`, `.bashrc`, `.bash_aliases` | Login shell, interactive shell, aliases and functions |
+| `.gitconfig`, `.gitignore_global`, `.vimrc`, `.tmux.conf`, `.irbrc` | Linked into `~` |
+| `.config/` | Tool configuration linked into `~/.config` (`CONFIG_FILES` in `install/links.sh`) |
+| `*.template` | Sources of the local files `~/.bash_local`, `~/.bash_functions`, `~/.irbrc.local` |
+| `Brewfile` | macOS Homebrew formulae and casks |
+| `vscode/` | VS Code settings, extensions and the merge script |
+| `docs/` | This documentation; `docs/secrets/` covers credentials and agents |
+| `test/` | Test scripts ([AGENTS.md](../AGENTS.md#commands) lists them) |
+| `.envrc`, `.shellcheckrc`, `cspell.json` | Working on this repository: PATH and tool check, shellcheck options, spelling words |
+| `README.md`, `AGENTS.md`, `SECURITY.md`, `CHANGELOG.md`, `LICENSE` | Overview, agent guide, security policy, changes, MIT license |
 
 ### Files kept on each machine, not in the repository
 

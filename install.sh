@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # install.sh - set up this machine from the dotfiles. Safe to rerun: a second
-# run changes nothing. Never prompts. The steps live in install/*.sh.
+# run changes nothing. Never asks a question (sudo may ask for a password at a
+# terminal). The steps live in install/*.sh.
 set -euo pipefail
 
 DOTFILES="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
@@ -72,7 +73,7 @@ if ! $ASSUME_YES; then
 
 Next steps:
   vim ~/.bash_local    # machine config; DOTFILES_GITLAB_HOSTS for glab
-  secret init         # credentials vault (Touch ID); then: secret import GROUP FILE
+  secret init --recovery AGE_RECIPIENT   # credentials vault (or --no-recovery); then: secret set GROUP NAME
   export DOTFILES_GIT_NAME='Your Name' DOTFILES_GIT_EMAIL='you@example.com'
   ./install.sh         # apply machine-local git identity
   gh auth login        # authenticate GitHub CLI
