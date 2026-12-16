@@ -4,7 +4,7 @@
 # macOS gets the fonts and Ghostty from Brewfile casks. On Linux these are
 # direct downloads, pinned and checked against GitHub's published digests.
 # Rex has no Homebrew cask: a pinned DMG, checked against the SHA-256 recorded
-# here and against its Developer ID team before it is copied.
+# here, its Developer ID team and notarization before it is copied.
 
 NERD_FONT_VERSION="v3.5.1"
 # "name sha256" of <name>.tar.xz at NERD_FONT_VERSION. Iosevka for VS Code,
@@ -115,16 +115,21 @@ install_rex() {
   verify_sha256 "$dmg" "$REX_SHA256" || { rm -f "$dmg"; return 1; }
   mnt="$(mktemp -d)"
   hdiutil attach -quiet -nobrowse -readonly -noautoopen -mountpoint "$mnt" "$dmg"
-  if codesign --verify --deep --strict "$mnt/Rex.app" 2>/dev/null &&
-    codesign -dv "$mnt/Rex.app" 2>&1 | grep -qx "TeamIdentifier=$REX_TEAM_ID"; then
-    ditto "$mnt/Rex.app" "$apps/Rex.app"
+  local rc=0
+  # Signed by the pinned Developer ID team, and notarized (Gatekeeper accepts it).
+  if codesign --verify --deep --strict \
+      --test-requirement="=anchor apple generic and certificate leaf[subject.OU] = \"$REX_TEAM_ID\"" \
+      "$mnt/Rex.app" 2>/dev/null &&
+    spctl --assess --type execute "$mnt/Rex.app" 2>/dev/null; then
+    ditto "$mnt/Rex.app" "$apps/Rex.app" || rc=$?
   else
-    echo "  Rex: signature check failed; not installed" >&2
-    hdiutil detach -quiet "$mnt"; rm -f "$dmg"; return 1
+    echo "  Rex: signature or notarization check failed; not installed" >&2
+    rc=1
   fi
-  hdiutil detach -quiet "$mnt"
+  hdiutil detach -quiet "$mnt" || true
   rmdir "$mnt" 2>/dev/null || true
   rm -f "$dmg"
+  return "$rc"
 }
 
 install_macos_desktop() {
