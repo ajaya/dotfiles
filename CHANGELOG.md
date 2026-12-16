@@ -4,6 +4,8 @@ All notable changes to these dotfiles are documented here.
 
 ## Unreleased
 
+- New default tools: overmind, tree, dust, ctop, asitop (Apple silicon) and pinentry-mac (the GPG passphrase
+  prompt on macOS). On Linux, overmind, dust and ctop come pinned through mise and tree from apt/dnf.
 - `brew bundle` skips Brewfile entries already installed by other means, such as a standalone mise or the Ollama
   app, instead of installing a second copy that shadows the first.
 - VS Code: indent-rainbow and Oracle SQL Developer are no longer installed, and their settings are gone.

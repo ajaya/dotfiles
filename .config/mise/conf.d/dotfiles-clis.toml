@@ -29,5 +29,8 @@ age = { version = "1.4.0", os = ["linux"] }                         # age (bin/s
 gitleaks = { version = "8.30.1", os = ["linux"] }                   # gitleaks (bin/git-secret-scan)
 "github:eza-community/eza" = { version = "0.23.5", os = ["linux"] }  # eza
 "npm:hunkdiff" = { version = "0.25.0", os = ["linux"] }             # hunk (Git pager)
+dust = { version = "1.2.8", os = ["linux"] }                        # dust (disk usage)
+ctop = { version = "0.7.7", os = ["linux"] }                        # ctop (container monitor)
+overmind = { version = "2.5.1", os = ["linux"] }                    # overmind (Procfile processes)
 "npm:@anthropic-ai/claude-code" = { version = "2.1.337", os = ["linux"], npm_args = "--ignore-scripts=false" }  # claude: postinstall links the native binary
 "npm:@openai/codex" = { version = "0.175.0", os = ["linux"] }       # codex

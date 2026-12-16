@@ -22,6 +22,7 @@ brew "git"
 brew "git-delta"
 brew "git-lfs"
 brew "gnupg"
+brew "pinentry-mac"   # gpg passphrase prompt (commit signing)
 brew "modem-dev/tap/hunk"
 
 # Directory environment
@@ -31,8 +32,10 @@ brew "direnv"
 brew "vim"
 
 # Terminal tools
+brew "asitop" if Hardware::CPU.arm?   # Apple silicon CPU/GPU monitor
 brew "bat"
 brew "dtop"
+brew "dust"
 brew "eza"
 brew "fd"
 brew "htop"
@@ -44,14 +47,17 @@ brew "rtk"
 brew "smug"
 brew "tealdeer"
 brew "tmux"
+brew "tree"
 brew "watch"
 brew "wget"
 brew "yq"
 
 # App development: Docker via Colima, database clients
 brew "colima"
+brew "ctop"           # container monitor
 brew "docker"
 brew "docker-compose"
+brew "overmind"       # Procfile process manager (tmux)
 brew "docker-credential-helper"   # registry logins in the macOS keychain (~/.docker/config.json credsStore: osxkeychain)
 brew "sops"
 brew "age"            # encryption for sops and bin/secret

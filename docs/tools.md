@@ -28,6 +28,7 @@ What the dotfiles install, grouped by purpose, and how each tool is configured. 
 | [gh](https://cli.github.com/) | GitHub CLI; Git's credential helper for github.com | `.config/gh/config.yml`, `~/.gitconfig.local` |
 | [glab](https://gitlab.com/gitlab-org/cli) | GitLab CLI; Git's credential helper for `DOTFILES_GITLAB_HOSTS` | `.config/glab-cli/aliases.yml`, `~/.gitconfig.local` |
 | [GnuPG](https://gnupg.org/) | GPG signing for git commits | signing config in `.gitconfig` |
+| [pinentry-mac](https://github.com/GPGTools/pinentry) | GPG passphrase prompt on macOS | standalone |
 
 ### Editing And Text Navigation
 
@@ -57,6 +58,10 @@ What the dotfiles install, grouped by purpose, and how each tool is configured. 
 | [htop](https://htop.dev/) | Interactive process viewer | `.config/htop/htoprc` |
 | [procs](https://github.com/dalance/procs) | Modern `ps` replacement with color and tree view | aliased in `.bash_aliases` |
 | [dtop](https://dtop.dev/) | Terminal dashboard for Docker container monitoring | standalone |
+| [ctop](https://github.com/bcicen/ctop) | Top-like view of container metrics | standalone |
+| [asitop](https://github.com/tlkh/asitop) | CPU, GPU and power monitor for Apple silicon (macOS; needs `sudo`) | standalone |
+| [dust](https://github.com/bootandy/dust) | Disk usage per folder, largest first | standalone |
+| [tree](https://oldmanprogrammer.net/source.php?dir=projects/tree) | Directory listing as a tree | standalone |
 | [lazydocker](https://github.com/jesseduffield/lazydocker) | Terminal UI for Docker containers | mise |
 | [Smug](https://github.com/ivaaaan/smug) | Tmux session manager | layouts in `~/.config/smug/` |
 | [rsync](https://rsync.samba.org/) | File sync (newer than the macOS copy) | standalone |
@@ -76,6 +81,7 @@ from each repository's `mise.toml`.
 | [jira-cli](https://github.com/ankitpokhrel/jira-cli) | Jira from the terminal (`jira`) | token in the vault: `secret run jira -- jira ...` |
 | [Oracle Instant Client](https://www.oracle.com/database/technologies/instant-client.html) | `ruby-oci8` libraries and `sqlplus` | `OCI_DIR` in `~/.bash_local` |
 | [uv](https://docs.astral.sh/uv/) | Python package and tool runner | standalone |
+| [Overmind](https://github.com/DarthSim/overmind) | Runs a Procfile's processes in tmux (`overmind start`) | standalone |
 
 Homebrew's Compose is a Docker CLI plugin. For `docker compose` to find it,
 add `$(brew --prefix)/lib/docker/cli-plugins` to `~/.docker/config.json`

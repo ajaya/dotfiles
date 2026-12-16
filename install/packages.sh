@@ -17,12 +17,12 @@ MISE_VERSION="2026.10.25"
 # EPEL may be absent). The first available alternative wins.
 APT_PACKAGES=(
   bash:bash bash-completion:- git:git git-lfs:git-lfs gnupg:gpg vim:vim htop:htop
-  tmux:tmux wget:wget fzf:fzf fd-find:fd curl:curl bat:bat ripgrep:rg jq:jq yq:yq
+  tmux:tmux tree:tree wget:wget fzf:fzf fd-find:fd curl:curl bat:bat ripgrep:rg jq:jq yq:yq
   default-mysql-client:mysql postgresql-client:psql git-delta:delta
 )
 DNF_PACKAGES=(
   bash:bash bash-completion:- git:git git-lfs:git-lfs gnupg2:gpg vim-enhanced:vim
-  htop:htop tmux:tmux wget:wget fzf:fzf fd-find:fd curl:curl bat:bat ripgrep:rg
+  htop:htop tmux:tmux tree:tree wget:wget fzf:fzf fd-find:fd curl:curl bat:bat ripgrep:rg
   jq:jq yq:yq "mysql|mysql8.4:mysql" postgresql:psql git-delta:delta
 )
 
