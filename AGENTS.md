@@ -53,19 +53,20 @@ case.
 - If a direct-download artifact has no checksum, document the exception in
   `SECURITY.md`.
 - `install.sh --dry-run` must not write files or mutate local state.
-- `install.sh` never prompts: `--yes` (implied without a TTY) and
-  `--no-packages` must keep working, and a second run must change nothing.
+- `install.sh` never asks a question: `--yes` (implied without a TTY) and
+  `--no-packages` must keep working, and a second run must change nothing
+  (`sudo` may still ask for a password at a terminal).
 - On a provisioned host, `.bashrc` sources `~/.bash.eba` first and every tool
   init skips what it already set up; never initialise mise, starship,
-  completion or direnv twice. Leave a host-managed mise config (regular
-  `config.toml` with `mise.lock` beside it) alone.
+  completion or direnv twice. Leave a host-managed mise config alone
+  ([the rule](docs/install.md#provisioned-hosts)).
 
 ## Key Files
 
 | File | Purpose |
 | ---- | ------- |
 | `install.sh` | Installer entry point: options, step order, summary |
-| `install/*.sh` | Installer steps: `lib` (helpers), `links`, `packages` (brew/apt/dnf, mise), `git`, `desktop` (fonts, Ghostty, VS Code) |
+| `install/*.sh` | Installer steps: `lib` (helpers), `links`, `packages` (brew/apt/dnf, mise), `git`, `desktop` (fonts, Ghostty, Rex, VS Code), `launchd` (scheduled jobs) |
 | `Brewfile` | macOS Homebrew formulae and casks |
 | `.config/mise/config.toml` | mise-managed tool versions |
 | `vscode/settings.json`, `vscode/extensions.txt` | Personal VS Code keys (merged, never replacing the file) and extensions |

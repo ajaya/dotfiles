@@ -21,10 +21,10 @@ Security review focus areas:
 - If upstream does not publish checksums for a release artifact, keep the version pinned, use HTTPS, and document the exception in this file.
 - `--dry-run` must not write files or mutate local state.
 - Platform-specific mutable settings belong in machine-local files (`~/.gitconfig.local`), not tracked dotfiles.
-- Never prompt: non-interactive runs (`--yes`, or no TTY) use `sudo -n`; `--no-packages` uses no `sudo` and installs no system packages (only the user-level command-line clients through mise).
-- Do not replace a tool the host already provides (command on PATH) or link over a host-managed mise config (regular `config.toml` with `mise.lock` beside it).
-- Do not add package repositories.
-- Release binaries come through mise, not hand-written downloads: `.config/mise/conf.d/dotfiles-clis.toml` pins exact versions, and mise verifies each artifact against the aqua registry's checksums or GitHub's published asset digest (plus attestations where published). Its `os = ["linux"]` entries (smug, tealdeer, procs, sops, eza and the npm CLIs below) are what macOS gets from the Brewfile.
+- Never ask a question: non-interactive runs (`--yes`, or no TTY) use `sudo -n`, which fails instead of asking. In a terminal `sudo` may still ask for your password. `--no-packages` uses no `sudo` and installs no system packages (only the user-level command-line clients through mise).
+- Do not replace a tool the host already provides (command on PATH), and leave a host-managed mise config alone ([rule](docs/install.md#provisioned-hosts)).
+- Add no apt or dnf repositories. The Brewfile taps three Homebrew repositories: `modem-dev/tap` (Hunk) and `oven-sh/bun` (Bun) are the vendors' own taps; `instantclienttap/instantclient` (Oracle Instant Client) is a community tap, not Oracle's. A new tap needs the same justification here.
+- Release binaries come through mise, not hand-written downloads: `.config/mise/conf.d/dotfiles-clis.toml` pins exact versions, and mise verifies each artifact against the aqua registry's checksums or GitHub's published asset digest (plus attestations where published). Its `os = ["linux"]` entries are what macOS gets from the Brewfile.
 - Direct downloads in the installer are limited to the mise bootstrap (checked against its `SHASUMS256.txt`), the Linux Nerd Fonts and the Ghostty AppImage (checked against pinned GitHub digests), and the Rex DMG on macOS (below).
 
 Current checksum exceptions:
@@ -40,7 +40,7 @@ Third-party build (pinned, checksum-verified):
 
 - Ghostty AppImage for Linux from `pkgforge-dev/ghostty-appimage`: not built by
   the Ghostty project (which publishes no Linux binaries). The version and
-  GitHub's SHA-256 digest are pinned in `install.sh`; no signature or
+  GitHub's SHA-256 digest are pinned in `install/desktop.sh`; no signature or
   attestation is published; its CI verifies upstream's minisign on the source.
 
 VS Code: `vscode/merge-settings.py` writes only the tracked keys into the user
@@ -75,6 +75,8 @@ Global npm CLIs managed by mise (`.config/mise/config.toml`, exact versions):
 - AI coding agents start through `bin/agent-run` (aliases in `.bash_aliases`), which drops credential-like
   variables from their environment and sets `CLAUDE_CODE_SUBPROCESS_ENV_SCRUB=1`. It is a second layer: an
   agent running as you can still ask for `secret run`, which prompts you.
+- `git-secret-scan` (gitleaks) runs before every commit and push and blocks when gitleaks is missing
+  (`SKIP_SECRET_SCAN=1` opts out for one command; agents are denied it).
 - `~/.bash_local` is for machine and project settings, not credentials.
 
 ## Supported Security Baseline
