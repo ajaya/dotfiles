@@ -58,7 +58,11 @@ got="$("$secret" run demo,cloud -- bash -c 'printf "%s|%s|%s|%s" "$API_TOKEN" "$
 # shellcheck disable=SC2016  # literal $ on purpose
 [[ "$got" == 'tok-123|two words "and" $dollar|cf-abc|arg with  spaces' ]] || fail "run env/args wrong: $got"
 "$secret" run demo -- bash -c 'exit 7' && fail "exit status lost" || [[ $? == 7 ]] || fail "exit status not 7"
-[[ -z "${API_TOKEN:-}" ]] || fail "value leaked into the calling shell"
+# run hands the command only the groups asked for, and not the vault's own key file path
+# (the old check of this test shell's own variable could never fail: `run` execs in a child)
+# shellcheck disable=SC2016  # literal $ for the child shell
+got="$("$secret" run cloud -- sh -c 'printf "%s|%s" "${API_TOKEN:-}" "${SOPS_AGE_KEY_FILE:-}"')"
+[[ "$got" == "|" ]] || fail "run leaked another group or the vault key path to the command: $got"
 
 # the recovery key alone decrypts (identity lost)
 grep -q '^API_TOKEN=tok-123$' <<<"$(SOPS_AGE_KEY_FILE="$tmp/recovery.txt" sops decrypt "$SECRETS_DIR/demo.env")" \
