@@ -11,6 +11,11 @@ install_launch_agents() {
   launch_agent rotate-secret-remind 9 0 "$HOME/.local/bin/rotate-secret" remind
 }
 
+# The account's home folder from the directory service, whatever $HOME says.
+real_home() {
+  dscl . -read "/Users/$(id -un)" NFSHomeDirectory 2>/dev/null | awk '{print $2}'
+}
+
 launch_agent() { # NAME HOUR MINUTE PROGRAM [ARG...]
   local name="$1" hour="$2" minute="$3"; shift 3
   local label="io.dotfiles.$name"
@@ -48,6 +53,13 @@ EOF
   fi
   mkdir -p "$HOME/Library/LaunchAgents"
   write_if_changed "$plist" "$content"
+  # launchd jobs belong to the account, not to $HOME: with any other HOME (the
+  # tests' throwaway one) loading would replace the real job with one that
+  # points at a folder about to be deleted. Write the file, load nothing.
+  if [[ "$HOME" != "$(real_home)" ]]; then
+    note "$label: written, not loaded (HOME is not this account's home)"
+    return 0
+  fi
   launchctl bootout "gui/$(id -u)/$label" 2>/dev/null || true
   if launchctl bootstrap "gui/$(id -u)" "$plist"; then
     note "$label: installed ($(printf '%02d:%02d' "$hour" "$minute") daily)"
