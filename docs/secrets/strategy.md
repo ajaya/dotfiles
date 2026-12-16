@@ -47,7 +47,7 @@ the master copy and the recovery path (a second age recipient kept in Bitwarden 
 
 ```
 ~/.secrets.d/                 # sops-encrypted, safe to sync and back up
-  cloudflare.env              # CF_API_TOKEN, CLOUDFLARE_DNS_API_TOKEN
+  cloudflare.env              # one token per zone: CLOUDFLARE_EXAMPLE_COM_TOKEN, ...
   work.env                     # WORK_API_TOKEN, WORK_INTAKE_API_TOKEN, WORK_NM_API_TOKEN, ...
   oracle.env                  # ORACLE_SYSTEM_PASSWORD, ORACLE_WORK_PASSWORD
   openai.env

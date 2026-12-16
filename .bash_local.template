@@ -69,7 +69,7 @@
 # export SECRET_UNLOCK="github openai"
 
 # Tools that get a vault group automatically: tool:group, "?" = only if unlocked, never ask.
-# SECRET_WRAP="brew:github? flarectl:cloudflare"
+# SECRET_WRAP="brew:github? gh:github"
 
 # # Cloudflare
 # export CLOUDFLARE_API_TOKEN=""

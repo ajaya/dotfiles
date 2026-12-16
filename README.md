@@ -896,7 +896,7 @@ AI agents (`claude`, `codex`, `gemini`, `copilot`, `pi`, `opencode`, `hermes`, `
 **Fewer prompts.** `secret unlock` (groups from `SECRET_UNLOCK` in `~/.bash_local`) asks once and keeps those
 groups in memory in `secretd` until `--for` runs out (default 10h), the screen locks, or `secret lock`;
 `secret run` then uses them without asking. Leave production and admin groups out, or list them in
-`~/.secrets.d/always-ask`. `SECRET_WRAP="brew:github? flarectl:cloudflare"` in `~/.bash_local` makes each
+`~/.secrets.d/always-ask`. `SECRET_WRAP="brew:github?"` in `~/.bash_local` makes each
 tool fetch its group itself (`?`: only when unlocked, never ask).
 
 **Unattended agents** (a separate `agent` user) get credentials only through an agent lease:

@@ -157,7 +157,7 @@ done
 unset _agent
 
 # Tools that need a vault group get it per command (bin/secret). Table in ~/.bash_local:
-#   SECRET_WRAP="brew:github? flarectl:cloudflare"   tool:group; "?" = use it only if unlocked, never ask
+#   SECRET_WRAP="brew:github?"   tool:group; "?" = use it only if unlocked, never ask
 # After `secret unlock` (morning, one Touch ID) the unlocked groups need no prompt.
 if [[ -f "${SECRETS_DIR:-$HOME/.secrets.d}/identity.txt" ]]; then
   for _w in ${SECRET_WRAP:-}; do
@@ -168,6 +168,11 @@ if [[ -f "${SECRETS_DIR:-$HOME/.secrets.d}/identity.txt" ]]; then
     eval "$_cmd() { secret run $_opt$_grp -- command $_cmd \"\$@\"; }"
   done
   unset _w _cmd _grp _opt
+  # flarectl reads only CF_API_TOKEN. With one Cloudflare token per zone in the vault group `cloudflare`, name the one
+  # it uses in ~/.bash_local: FLARECTL_TOKEN_VAR=CLOUDFLARE_EXAMPLE_COM_TOKEN
+  if [[ -n "${FLARECTL_TOKEN_VAR:-}" && "$FLARECTL_TOKEN_VAR" =~ ^[A-Za-z_][A-Za-z0-9_]*$ ]] && command -v flarectl &>/dev/null; then
+    flarectl() { secret run cloudflare -- bash -c 'CF_API_TOKEN="${!1}"; shift; exec flarectl "$@"' flarectl "$FLARECTL_TOKEN_VAR" "$@"; }
+  fi
 fi
 
 # ── 4. Compression ──────────────────────────────────────────────────
