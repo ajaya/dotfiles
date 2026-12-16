@@ -105,7 +105,6 @@ configure_git() {
   fi
 
   configure_git_credentials
-  git_local_set init.defaultBranch master
   configure_git_signing
 
   # Pager: Hunk when installed, else delta, else Git's default.

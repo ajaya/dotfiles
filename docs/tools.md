@@ -278,7 +278,7 @@ Configured in `.gitconfig` with Hunk as the pager.
 | zdiff3 | Conflicts show base + ours + theirs |
 | rerere | Remembers conflict resolutions for reuse |
 
-**Signing:** Commits and tags are GPG-signed by default. `git ci` auto-detects GPG and falls back to unsigned with a warning.
+**Signing:** commits and tags are GPG-signed when a GPG secret key exists (see below).
 
 **Key settings:**
 
@@ -320,7 +320,7 @@ git s               Status (short)
 git p               Push
 
 # Commits
-git ci              Smart commit (GPG auto-detect, fallback to unsigned)
+git ci              Commit (signed when a GPG key exists)
 git cns             Commit without signing
 git amend           Amend last commit, keep message
 git wip             Stage all + commit "WIP"
@@ -363,7 +363,7 @@ git whoami          Configured name and email
 git aliases         List all aliases
 git ignore LANG     Generate .gitignore from gitignore.io
 git undo            Undo last commit (keep changes)
-git nuke            Reset to remote HEAD (dangerous!)
+git nuke            Reset to the upstream branch (dangerous!)
 ```
 
 Full list: `git aliases`
