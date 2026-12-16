@@ -89,4 +89,41 @@ grep -q 'stale' "$log" || fail "stale refusal not audited"
 "$secretd" close >/dev/null
 "$client" ls 2>/dev/null && fail "lease still answering after close"
 
+# shutting down removes the socket and pid file even when the audit log cannot be written; and the agent socket
+# folder must belong to the user running secretd
+python3 - "$secretd" "$tmp" <<'PY' || fail "stop_server / socket folder checks"
+import importlib.machinery, importlib.util, os, sys
+loader = importlib.machinery.SourceFileLoader("sd", sys.argv[1])
+spec = importlib.util.spec_from_loader("sd", loader)
+m = importlib.util.module_from_spec(spec)
+loader.exec_module(m)
+d = os.path.join(sys.argv[2], "stopdir")
+os.mkdir(d)
+m.SOCKETS["agent"] = os.path.join(d, "s.sock")
+m.SECRETS_DIR = d
+m.LEASE = m.Lease("agent", 0, {}, {}, {}, None, {}, set())
+for p in (m.SOCKETS["agent"], m.pidfile("agent")):
+    open(p, "w").close()
+def boom(entry):
+    raise OSError("audit log unwritable")
+m.audit = boom
+exited = []
+m.os._exit = lambda code: exited.append(code)
+try:
+    m.stop_server("test")
+except OSError:
+    pass
+assert exited == [0], "did not exit"
+assert not os.path.exists(m.SOCKETS["agent"]) and not os.path.exists(m.pidfile("agent")), "socket or pid file left"
+m.check_socket_dir(d)  # ours: fine
+real = os.getuid
+m.os.getuid = lambda: real() + 1
+try:
+    m.check_socket_dir(d)
+except SystemExit:
+    pass
+else:
+    sys.exit("accepted a socket folder owned by someone else")
+PY
+
 echo "secretd: all checks passed"
