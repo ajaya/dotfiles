@@ -219,7 +219,6 @@ dotfiles/
 ├── .bash_profile                    # Login shell (brew, PATH, history)
 ├── .bashrc                          # Interactive shell (options, prompt, tools)
 ├── .bash_aliases                    # Aliases and functions
-├── .bash-preexec.sh                 # Lib required by atuin
 │
 ├── .gitconfig                       # Git (Hunk, GPG, 35+ aliases)
 ├── .gitignore_global                # Global gitignore

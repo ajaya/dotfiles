@@ -107,16 +107,11 @@ elif [[ -f "$HOME/.fzf.bash" ]]; then
   source "$HOME/.fzf.bash"
 fi
 
-# bash-preexec (required by atuin)
-[[ -f ~/.bash-preexec.sh ]] && source ~/.bash-preexec.sh
-
-# Atuin (Ctrl-R: history search, Up: shell history)
+# Atuin (Ctrl-R: history search, Up: shell history). Its init brings its own
+# bash-preexec and binds both keys.
 if command -v atuin &>/dev/null && ! declare -F __atuin_history >/dev/null; then
-  export ATUIN_NOBIND="true"
+  unset ATUIN_NOBIND   # earlier versions exported it; open terminals still pass it on
   eval "$(atuin init bash)"
-  bind -x '"\C-r": __atuin_history'
-  bind -x '"\e[A": __atuin_history --shell-up-key-binding'
-  bind -x '"\eOA": __atuin_history --shell-up-key-binding'
 fi
 
 # AWS completion

@@ -2,7 +2,7 @@
 # shellcheck shell=bash
 
 HOME_FILES=(
-  .bash_profile .bashrc .bash_aliases .bash-preexec.sh
+  .bash_profile .bashrc .bash_aliases
   .gitconfig .gitignore_global .vimrc .tmux.conf .irbrc
 )
 

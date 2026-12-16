@@ -142,7 +142,7 @@ Shell loads in this order:
                                       #     ~/.local/share/bash-completion/completions on first use
        -> zoxide                      #     z: jump, zi: interactive picker
        -> fzf                         #     Ctrl-T: find files, Alt-C: cd dir
-       -> bash-preexec + atuin        #     Ctrl-R: history search, Up: history
+       -> atuin                       #     Ctrl-R: history search, Up: history
        -> aws completion              #     aws CLI tab completion
        -> mise                          #     tool version manager (ruby, node, python, etc.)
        -> ~/.bash_local               #     machine/project config

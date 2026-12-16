@@ -8,7 +8,6 @@
 #   .bash_aliases      Aliases and helper functions
 #   .bash_local        Machine/project-specific config (not in repo)
 #   .bash_functions    Machine-specific functions (not in repo)
-#   .bash-preexec.sh   Third-party lib (required by atuin)
 #   .secrets.d/        Encrypted credentials: `secret run GROUP -- cmd` (bin/secret)
 #   .secrets           Old plain-text credentials; loaded only on a machine without a vault
 #
@@ -32,7 +31,6 @@
 #          -> bash-completion
 #          -> zoxide (z: jump, zi: interactive fzf picker)
 #          -> fzf (Ctrl-T: find files, Alt-C: cd into dir)
-#          -> bash-preexec
 #          -> atuin (Ctrl-R: history search, Up: shell history)
 #          -> aws completion
 #          -> .bash_local (machine/project-specific)
