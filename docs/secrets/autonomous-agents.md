@@ -22,7 +22,7 @@ must not depend on the agent behaving well.
 3. **Approve in advance, per session.** Before you leave, open a lease with Touch ID: which named grants, for how
    long. A small broker (`secretd`) serves only what the lease allows and logs every use.
 4. **Give actions, not secrets.** Where possible a grant is a reviewed script the broker runs with the secret
-   (`secret exec dns-read`). The agent gets the output, never the token, so it cannot copy or leak it.
+   (`agent-secret exec dns-read`). The agent gets the output, never the token, so it cannot copy or leak it.
 5. **Out of band for anything else.** A request outside the lease goes to your phone (Home Assistant actionable
    notification, Face ID to answer). No answer means deny.
 6. **Some credentials never go to an unattended agent:** Bitwarden, cloud root or owner accounts, production
@@ -60,7 +60,7 @@ Before you leave:
 
 When you are back:
 
-1. `secret lease show` and the Home Assistant summary: what was used, when, by which command.
+1. `secretd log 50` and the Home Assistant notifications: what was used, when, by which command.
 2. Close the lease if it is still open. Rotate any agent credential the session did not need but used.
 
 ## Limits

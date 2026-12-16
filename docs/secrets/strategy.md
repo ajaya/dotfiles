@@ -119,8 +119,8 @@ and the agent should get **capabilities, not secrets** wherever possible.
 ### 1. Run autonomous agents as a separate macOS user
 
 Create a standard user `agent` and run autonomous sessions as that user (`sudo -u agent -i`, or a launchd job with
-`UserName` `agent`). It gets its own home and Claude/Codex config, and write access only to the project folders it
-works on (a group plus ACLs on those folders), **not** to your home folder. Unix permissions then do what no harness rule
+`UserName` `agent`). It gets its own home and Claude/Codex config and works on its own clones in `~agent/work`,
+pushing branches you review; it has no access to your home folder or `/opt/apps`. Unix permissions then do what no harness rule
 can: everything still in plain text under your home folder (`~/.ssh`, `~/.config`, transcripts, backups) is unreadable to
 it, whatever command it runs. This one step makes the leftover plain-text files irrelevant for autonomous runs.
 
@@ -134,16 +134,17 @@ that the `agent` user may connect to. It holds nothing until you open a lease, a
 outside a lease:
 
 ```
-# before you leave (Touch ID decrypts the tier-1 files the lease needs, into secretd's memory only)
-secret lease open nightly --ttl 10h \
-    --allow cloudflare:dns-read --allow work:deploy-staging --allow github:repo-ci
+# before you leave (Touch ID decrypts the groups the lease needs, into secretd's memory only)
+secretd open --for 10h --raw github-agent --action dns-read=cloudflare --standby staging \
+    --approver secretd-approve-ha
 
 # inside the autonomous session, as the agent user
-secret exec dns-read -- list example.org      # a capability: secretd runs it, returns only the output
-secret run github:repo-ci -- gh pr create ...     # a raw value, only for grants marked raw, only to this command
+agent-secret exec dns-read list example.org   # an action: secretd runs it, returns only the output
+agent-secret run github-agent -- gh pr create ...   # a raw value, only for *-agent groups, only to this command
+agent-secret request staging "why"           # a standby group: your phone decides
 
-secret lease show nightly    # what was used, when, by which command
-secret lease close nightly   # or it expires at the TTL; `secret lease close --all` is the kill switch
+secretd log 50     # what was used, when, by which command (names only)
+secretd close      # or it ends at the TTL
 ```
 
 Rules secretd enforces:
@@ -189,7 +190,7 @@ Touch ID at the Mac, every time.
 ### 6. Harness settings for the `agent` user
 
 The guardrails above, set in the `agent` user's own `~/.claude/settings.json`, plus:
-`permissions.deny` for `Bash(secret lease *)` and `Bash(security *)` (it must not open leases or read the
+`permissions.deny` for `Bash(secretd *)` and `Bash(security *)` (it must not open leases or read the
 keychain), `CLAUDE_CODE_SUBPROCESS_ENV_SCRUB=1`, and the sandbox with `allowUnsandboxedCommands: false`. Better
 still for long unattended runs: run the session in a VM or a cloud sandbox and give it only the lease socket.
 
