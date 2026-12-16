@@ -1,12 +1,14 @@
 #!/usr/bin/env bash
 # Copy files into the encrypted credentials backup before changing or deleting them.
-#   cred-backup add PATH...   copy files or folders (full path kept), append to MANIFEST.tsv, unmount
+#   cred-backup add PATH...   copy files or folders (symlinks followed; stored as files/<UTC time>/<full path>, one
+#                             folder per run so earlier versions stay), append to MANIFEST.tsv, unmount
 #   cred-backup ls [PATTERN]  list the manifest (optionally filtered), unmount
 #   cred-backup open          mount it read-write and leave it mounted (unmount with: cred-backup close)
 #   cred-backup close         unmount
 # The image is AES-256; its password is in the login keychain as "credentials-backup-image" with no trusted
 # apps, so macOS asks you to allow each read. Agents cannot open it without that approval.
 # While mounted, every process running as you can read it: keep it mounted only as long as needed.
+# CRED_BACKUP_DIR=DIR uses a plain folder instead of the image (for tests; nothing is mounted).
 # Docs: docs/secrets/README.md (dotfiles)
 set -euo pipefail
 IMG="$HOME/backups/credentials-backup.sparsebundle"
@@ -15,13 +17,14 @@ SERVICE=credentials-backup-image
 mountpoint() { hdiutil info | awk -v img="$IMG" '$0 ~ "image-path" {cur=$0} cur ~ img && /\/Volumes\// {sub(/.*\t/, ""); print; exit}'; }
 
 attach() {
+  if [ -n "${CRED_BACKUP_DIR:-}" ]; then mkdir -p "$CRED_BACKUP_DIR/files"; touch "$CRED_BACKUP_DIR/MANIFEST.tsv"; echo "$CRED_BACKUP_DIR"; return; fi
   local m; m=$(mountpoint)
   if [ -n "$m" ]; then echo "$m"; return; fi
   security find-generic-password -s "$SERVICE" -w | tr -d '\n' \
     | hdiutil attach -stdinpass -nobrowse "$IMG" | awk -F'\t' '/\/Volumes\//{print $NF}' | tail -1
 }
 
-detach() { local m; m=$(mountpoint); [ -z "$m" ] || hdiutil detach -quiet "$m"; }
+detach() { [ -z "${CRED_BACKUP_DIR:-}" ] || return 0; local m; m=$(mountpoint); [ -z "$m" ] || hdiutil detach -quiet "$m"; }
 
 cmd=${1:-}; shift || true
 case "$cmd" in
@@ -29,16 +32,20 @@ case "$cmd" in
     [ $# -gt 0 ] || { echo "usage: cred-backup add PATH..." >&2; exit 2; }
     MNT=$(attach); trap detach EXIT
     today=$(date +%F); n=0
+    stamp=$(date -u +%Y%m%dT%H%M%SZ); base=$stamp; i=1
+    while [ -e "$MNT/files/$stamp" ]; do stamp="$base-$i"; i=$((i + 1)); done
+    mkdir -p "$MNT/files/$stamp"
     for src in "$@"; do
       abs=$(cd "$(dirname "$src")" && pwd)/$(basename "$src")
       [ -e "$abs" ] || { echo "skip (missing): $abs" >&2; continue; }
-      rsync -aR "$abs" "$MNT/files/"
+      rsync -aRL "$abs" "$MNT/files/$stamp/"
       while IFS= read -r -d '' f; do
         rel=${f#"$MNT/files"}
         printf '%s\t%s\t%s\t%s\n' "$today" "$(shasum -a 256 "$f" | cut -d' ' -f1)" "$(stat -f %z "$f")" "$rel" >> "$MNT/MANIFEST.tsv"
         n=$((n + 1))
-      done < <(find "$MNT/files$abs" -type f -print0)
+      done < <(find "$MNT/files/$stamp$abs" -type f -print0)
     done
+    [ "$n" -gt 0 ] || { rmdir "$MNT/files/$stamp" 2>/dev/null || true; echo "nothing backed up" >&2; exit 1; }
     echo "backed up $n file(s)"
     ;;
   ls)
