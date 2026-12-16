@@ -16,6 +16,7 @@ What the dotfiles install, grouped by purpose, and how each tool is configured. 
 | [Zoxide](https://github.com/ajeetdsouza/zoxide) | Smarter `cd` -- learns your most-used directories | init in `.bashrc` |
 | [Tmux](https://github.com/tmux/tmux) | Terminal multiplexer with tpm, sessionx, powerkit, yank, fzf | `.tmux.conf` |
 | [Ghostty](https://ghostty.org/) | GPU-accelerated terminal emulator (macOS) | `.config/ghostty/config` |
+| [Rex](https://superlogical.com/) | Terminal workspace with sessions, panes and a `rex` CLI (macOS, Apple silicon) | installed by `install.sh` ([install](install.md#rex)) |
 
 ### Git And Code Review
 
@@ -112,6 +113,8 @@ npm and skips install scripts unless the tool opts in with `npm_args`
 | [Codex CLI](https://github.com/openai/codex) | OpenAI coding agent in the terminal | standalone |
 | [rtk](https://www.rtk-ai.app/) | CLI proxy for compact command output in AI-assisted workflows | standalone |
 | [GitHub Copilot CLI](https://docs.github.com/en/copilot/concepts/agents/about-copilot-cli) | Copilot coding agent in the terminal | standalone |
+| [Antigravity CLI](https://antigravity.google/product/antigravity-cli) | Google's coding agent in the terminal (`agy`, macOS) | standalone |
+| [pi](https://www.npmjs.com/package/@earendil-works/pi-coding-agent) | Coding agent in the terminal | mise (`npm:` backend) |
 
 
 ## Configuration
@@ -641,6 +644,17 @@ Copilot coding agent for the terminal, installed as the `copilot` command.
 | Command | Action |
 |---------|--------|
 | `copilot` | Start or use GitHub Copilot CLI |
+
+### Antigravity CLI
+
+Google's coding agent for the terminal, installed as the `agy` command (Brewfile cask `antigravity-cli`).
+
+| Command | Action |
+|---|---|
+| `agy` | Start Antigravity CLI |
+
+Every agent above (`claude`, `codex`, `agy`, `copilot`, `pi`, ...) is an alias for `agent-run <agent>`, which starts
+it without credential-like variables ([secrets](secrets/README.md#ai-agents-in-your-session)).
 
 ### Ruby (IRB)
 

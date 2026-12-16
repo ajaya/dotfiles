@@ -93,6 +93,13 @@ and adds a desktop entry. It is skipped when a `ghostty` package is installed.
 `.config/ghostty/config` turns on `ssh-terminfo` and `ssh-env`, so Ghostty
 installs its terminfo on hosts it SSHes to.
 
+## Rex
+
+macOS on Apple silicon (package path only, not `--no-packages`): Rex has no Homebrew cask, so the installer
+downloads the pinned DMG (1.0.1, build 2422) into `~/.cache/dotfiles`, checks its SHA-256 and its Developer ID
+team, copies `Rex.app` into `/Applications` (or `~/Applications` when that is not writable) and deletes the DMG.
+An existing `Rex.app` is left alone: Rex updates itself. Its `rex` command is linked by the app.
+
 ## Provisioned hosts
 
 On a host whose provisioning already set up the shell (for example a managed

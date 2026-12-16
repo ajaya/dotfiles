@@ -99,3 +99,4 @@ cask "ghostty"
 cask "claude-code"
 cask "codex"
 cask "copilot-cli"
+cask "antigravity-cli"   # agy

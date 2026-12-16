@@ -168,7 +168,7 @@ longer loaded. Import it, then delete it (after `cred-backup add ~/.secrets`).
 
 ### AI agents in your session
 
-`claude`, `codex`, `gemini`, `copilot`, `pi`, `opencode`, `hermes` and `grok` are aliases for `agent-run <agent>`,
+`claude`, `codex`, `agy`, `gemini`, `copilot`, `pi`, `opencode`, `hermes` and `grok` are aliases for `agent-run <agent>`,
 which removes credential-like variables and sets `CLAUDE_CODE_SUBPROCESS_ENV_SCRUB=1`. `AGENT_RUN_KEEP="NAME ..."`
 keeps a variable; `AGENT_RUN_VERBOSE=1` names what was removed. When an agent needs a credential, you run the
 `secret run` command (agents are denied `secret run`, `unlock` and `set`).

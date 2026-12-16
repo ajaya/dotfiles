@@ -150,7 +150,7 @@ aliases() {
 }
 
 # AI coding agents start without credentials in their environment (bin/agent-run)
-for _agent in claude codex gemini copilot pi opencode hermes grok; do
+for _agent in claude codex agy gemini copilot pi opencode hermes grok; do
   # shellcheck disable=SC2139  # expand now: one alias per agent
   command -v "$_agent" &>/dev/null && alias "$_agent=agent-run $_agent"
 done

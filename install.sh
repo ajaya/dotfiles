@@ -8,7 +8,7 @@ source "$DOTFILES/install/lib.sh"       # state, platform, helpers
 source "$DOTFILES/install/links.sh"     # symlinks and local templates
 source "$DOTFILES/install/packages.sh"  # brew/apt/dnf, mise tools, completions
 source "$DOTFILES/install/git.sh"       # ~/.gitconfig.local
-source "$DOTFILES/install/desktop.sh"   # fonts, Ghostty, VS Code
+source "$DOTFILES/install/desktop.sh"   # fonts, Ghostty, Rex, VS Code
 source "$DOTFILES/install/launchd.sh"   # scheduled jobs (macOS)
 
 usage() {
@@ -55,6 +55,7 @@ install_launch_agents        # after the links: jobs run ~/.local/bin commands
 install_mise_tools
 configure_git                # after the tools: the pager and gh/glab helpers
 install_linux_desktop
+install_macos_desktop        # Rex (pinned DMG)
 setup_vscode                 # after git: commit signing follows GPG
 generate_completions
 copy_templates

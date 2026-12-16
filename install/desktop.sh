@@ -1,8 +1,10 @@
-# install/desktop.sh - fonts, Ghostty (Linux) and VS Code; all user-level
+# install/desktop.sh - fonts, Ghostty (Linux), Rex (macOS) and VS Code; all user-level
 # shellcheck shell=bash
 #
 # macOS gets the fonts and Ghostty from Brewfile casks. On Linux these are
 # direct downloads, pinned and checked against GitHub's published digests.
+# Rex has no Homebrew cask: a pinned DMG, checked against the SHA-256 recorded
+# here and against its Developer ID team before it is copied.
 
 NERD_FONT_VERSION="v3.5.1"
 # "name sha256" of <name>.tar.xz at NERD_FONT_VERSION. Iosevka for VS Code,
@@ -88,6 +90,48 @@ Icon=utilities-terminal
 Terminal=false
 Categories=System;TerminalEmulator;
 StartupWMClass=com.mitchellh.ghostty"
+}
+
+# Rex terminal (Apple silicon only; the app updates itself afterwards with Sparkle,
+# so an existing Rex.app is never replaced). The vendor publishes no checksum:
+# REX_SHA256 was recorded from the download and REX_TEAM_ID is checked as well.
+REX_VERSION="1.0.1-2422"
+REX_SHA256="43cc306e1836530c28ac8959881416aa0390c8d16f54afc84f27449e1fb4099d"
+REX_TEAM_ID="AG92C3PT77"   # Superlogical, Inc.
+
+install_rex() {
+  local apps="/Applications" dmg mnt
+  [[ -w "$apps" ]] || apps="$HOME/Applications"
+  [[ -d /Applications/Rex.app || -d "$HOME/Applications/Rex.app" ]] && return 0
+  [[ $ARCH == arm64 ]] || { note "Rex: Apple silicon only; skipped"; return 0; }
+  if $DRY_RUN; then
+    dry "Would install Rex ${REX_VERSION} into $apps"
+    return 0
+  fi
+  note "Installing Rex ${REX_VERSION}..."
+  mkdir -p "$HOME/.cache/dotfiles" "$apps"
+  dmg="$HOME/.cache/dotfiles/Rex-${REX_VERSION}.dmg"
+  curl -fsSL "https://blob.superlogical.com/public/rex-app/snapshot-arm64/Rex-${REX_VERSION}.dmg" -o "$dmg"
+  verify_sha256 "$dmg" "$REX_SHA256" || { rm -f "$dmg"; return 1; }
+  mnt="$(mktemp -d)"
+  hdiutil attach -quiet -nobrowse -readonly -noautoopen -mountpoint "$mnt" "$dmg"
+  if codesign --verify --deep --strict "$mnt/Rex.app" 2>/dev/null &&
+    codesign -dv "$mnt/Rex.app" 2>&1 | grep -qx "TeamIdentifier=$REX_TEAM_ID"; then
+    ditto "$mnt/Rex.app" "$apps/Rex.app"
+  else
+    echo "  Rex: signature check failed; not installed" >&2
+    hdiutil detach -quiet "$mnt"; rm -f "$dmg"; return 1
+  fi
+  hdiutil detach -quiet "$mnt"
+  rmdir "$mnt" 2>/dev/null || true
+  rm -f "$dmg"
+}
+
+install_macos_desktop() {
+  [[ $OS == Darwin ]] || return 0
+  section "Installing Rex..."
+  $INSTALL_PACKAGES && optional rex install_rex
+  return 0
 }
 
 install_linux_desktop() {

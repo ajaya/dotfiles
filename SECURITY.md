@@ -25,9 +25,15 @@ Security review focus areas:
 - Do not replace a tool the host already provides (command on PATH) or link over a host-managed mise config (regular `config.toml` with `mise.lock` beside it).
 - Do not add package repositories.
 - Release binaries come through mise, not hand-written downloads: `.config/mise/conf.d/dotfiles-clis.toml` pins exact versions, and mise verifies each artifact against the aqua registry's checksums or GitHub's published asset digest (plus attestations where published). Its `os = ["linux"]` entries (smug, tealdeer, procs, sops, eza and the npm CLIs below) are what macOS gets from the Brewfile.
-- Direct downloads in the installer are limited to the mise bootstrap (checked against its `SHASUMS256.txt`), the Linux Nerd Fonts and the Ghostty AppImage (checked against pinned GitHub digests).
+- Direct downloads in the installer are limited to the mise bootstrap (checked against its `SHASUMS256.txt`), the Linux Nerd Fonts and the Ghostty AppImage (checked against pinned GitHub digests), and the Rex DMG on macOS (below).
 
-Current checksum exceptions: none.
+Current checksum exceptions:
+
+- Rex (macOS, Apple silicon) has no Homebrew cask and its vendor publishes no checksum, only a Sparkle
+  EdDSA signature in its update feed. `install/desktop.sh` pins the version and the SHA-256 recorded from the
+  download over HTTPS, and copies the app only when `codesign --verify --deep --strict` passes and its
+  Developer ID team is `AG92C3PT77` (Superlogical, Inc.; the app is notarized). An existing `Rex.app` is never
+  replaced: it updates itself.
 
 Third-party build (pinned, checksum-verified):
 
