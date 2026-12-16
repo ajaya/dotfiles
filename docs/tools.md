@@ -10,12 +10,14 @@ What the dotfiles install, grouped by purpose, and how each tool is configured. 
 | Tool | What it does | Config |
 |------|-------------|--------|
 | [Bash](https://www.gnu.org/software/bash/) | Shell | `.bash_profile`, `.bashrc`, `.bash_aliases` |
+| [bash-completion](https://github.com/scop/bash-completion) | Tab completion; also loads the files in `~/.local/share/bash-completion/completions` | sourced in `.bashrc` |
+| [direnv](https://direnv.net/) | Loads and unloads a folder's `.envrc` as you move around | `.config/direnv/direnv.toml`, hook in `.bashrc` |
 | [Starship](https://starship.rs/) | Cross-shell prompt with git, ruby, battery, etc. | `.config/starship.toml` |
 | [Atuin](https://atuin.sh/) | Searchable shell history synced across machines | `.config/atuin/config.toml` |
 | [FZF](https://github.com/junegunn/fzf) | Fuzzy finder for files, directories, history | keybindings in `.bashrc` |
 | [Zoxide](https://github.com/ajeetdsouza/zoxide) | Smarter `cd` -- learns your most-used directories | init in `.bashrc` |
 | [Tmux](https://github.com/tmux/tmux) | Terminal multiplexer with tpm, sessionx, powerkit, yank, fzf | `.tmux.conf` |
-| [Ghostty](https://ghostty.org/) | GPU-accelerated terminal emulator (macOS) | `.config/ghostty/config` |
+| [Ghostty](https://ghostty.org/) | GPU-accelerated terminal emulator (Homebrew cask on macOS, AppImage on Linux: [install](install.md#ghostty)) | `.config/ghostty/config` |
 | [Rex](https://superlogical.com/) | Terminal workspace with sessions, panes and a `rex` CLI (macOS, Apple silicon) | installed by `install.sh` ([install](install.md#rex)) |
 
 ### Git And Code Review
@@ -23,10 +25,13 @@ What the dotfiles install, grouped by purpose, and how each tool is configured. 
 | Tool | What it does | Config |
 |------|-------------|--------|
 | [Git](https://git-scm.com/) | Version control with Hunk diffs, GPG signing, 35+ aliases | `.gitconfig`, `.gitignore_global` |
-| [Hunk](https://github.com/modem-dev/hunk) | Review-first terminal diff viewer | `.gitconfig` pager |
+| [Hunk](https://github.com/modem-dev/hunk) | Review-first terminal diff viewer | Git pager (`core.pager` in `~/.gitconfig.local`); Brewfile tap on macOS, mise on Linux |
 | [lazygit](https://github.com/jesseduffield/lazygit) | Terminal UI for Git workflows | mise |
 | [gh](https://cli.github.com/) | GitHub CLI; Git's credential helper for github.com | `.config/gh/config.yml`, `~/.gitconfig.local` |
 | [glab](https://gitlab.com/gitlab-org/cli) | GitLab CLI; Git's credential helper for `DOTFILES_GITLAB_HOSTS` | `.config/glab-cli/aliases.yml`, `~/.gitconfig.local` |
+| [git-lfs](https://git-lfs.com/) | Large file storage for Git | standalone |
+| [git-delta](https://github.com/dandavison/delta) | Diff pager Git falls back to when Hunk is missing | `core.pager` in `~/.gitconfig.local` |
+| [gitleaks](https://github.com/gitleaks/gitleaks) | Secret scan before every commit and push, through `git-secret-scan` | hooks in `.gitconfig` ([secrets](secrets/README.md)) |
 | [GnuPG](https://gnupg.org/) | GPG signing for git commits | signing config in `.gitconfig` |
 | [pinentry-mac](https://github.com/GPGTools/pinentry) | GPG passphrase prompt on macOS | standalone |
 
@@ -50,6 +55,9 @@ What the dotfiles install, grouped by purpose, and how each tool is configured. 
 | [MySQL client](https://dev.mysql.com/doc/refman/en/mysql.html) | MySQL command-line client libraries and tools | PATH in `.bash_profile` |
 | [PostgreSQL client](https://www.postgresql.org/docs/current/app-psql.html) | `psql` and libpq client tools | PATH in `.bash_profile` |
 | [SOPS](https://getsops.io/) | Editor for encrypted files | standalone |
+| [age](https://github.com/FiloSottile/age) | File encryption; the vault's cipher (`secret`) | standalone |
+| [age-plugin-se](https://github.com/remko/age-plugin-se) | age keys in the Secure Enclave, so Touch ID unlocks the vault (macOS) | standalone |
+| [wget](https://www.gnu.org/software/wget/) | File downloader; behind the `download` alias | standalone |
 
 ### System And Containers
 
@@ -70,8 +78,9 @@ What the dotfiles install, grouped by purpose, and how each tool is configured. 
 ### App Development
 
 macOS prerequisites for Rails apps whose services run in Docker. Project
-runtimes and tool pins (Ruby, Node, Python, Terraform, SOPS, age, ...) come
-from each repository's `mise.toml`.
+runtimes and tool pins (Ruby, Node, Python, Terraform, ...) come from each
+repository's `mise.toml`; SOPS and age are installed by the dotfiles (Brewfile on
+macOS, `os = ["linux"]` entries in `.config/mise/conf.d/dotfiles-clis.toml` on Linux).
 
 | Tool | What it does | Config |
 |------|-------------|--------|
@@ -103,7 +112,7 @@ section; none needs dotfiles config. `confluence-cli` is one of the
 
 | Tool | What it does | Config |
 |------|-------------|--------|
-| [mise](https://mise.jdx.dev/) | Tool version manager for Ruby, Node, Python, and shell tools | `.config/mise/config.toml`, activate in `.bashrc` |
+| [mise](https://mise.jdx.dev/) | Tool version manager for Ruby, Node, Python, and shell tools | `.config/mise/config.toml`, activate in `.bashrc`; Tab completion installed by `install.sh` |
 
 Global npm CLIs are mise tools (`npm:` backend) so they survive Node upgrades:
 `bw` (`@bitwarden/cli`), `gws` (`@googleworkspace/cli`), `pinchtab` and
@@ -115,8 +124,8 @@ npm and skips install scripts unless the tool opts in with `npm_args`
 
 | Tool | What it does | Config |
 |------|-------------|--------|
-| [Claude Code](https://www.anthropic.com/claude-code) | Claude coding agent in the terminal | standalone |
-| [Codex CLI](https://github.com/openai/codex) | OpenAI coding agent in the terminal | standalone |
+| [Claude Code](https://www.anthropic.com/claude-code) | Claude coding agent in the terminal | Brewfile cask on macOS; mise `aqua:` on Linux |
+| [Codex CLI](https://github.com/openai/codex) | OpenAI coding agent in the terminal | Brewfile cask on macOS; mise `aqua:` on Linux |
 | [rtk](https://www.rtk-ai.app/) | CLI proxy for compact command output in AI-assisted workflows | standalone |
 | [GitHub Copilot CLI](https://docs.github.com/en/copilot/concepts/agents/about-copilot-cli) | Copilot coding agent in the terminal | standalone |
 | [Antigravity CLI](https://antigravity.google/product/antigravity-cli) | Google's coding agent in the terminal (`agy`, macOS) | standalone |
@@ -133,10 +142,16 @@ Shell loads in this order:
 .bash_profile                         # login shell entry point
   -> brew shellenv                    #   Homebrew paths (macOS/Linuxbrew)
   -> ~/.secrets (no vault only)       #   old plain-text credentials; see Credentials
+  -> PATH                             #   /usr/local/sbin, keg-only mysql-client and libpq
   -> .bashrc                          #   interactive shell config
+       -> brew shellenv               #     non-login shells, if not already set
        -> /etc/bashrc (Linux)         #     distribution defaults
+       -> ~/.local/bin on PATH
        -> ~/.bash.eba (when present)  #     provisioned host environment
+       -> [non-interactive: mise shims, then stop]
        -> shell options, history      #     cdspell, globstar, nocaseglob, ...
+       -> mise                        #     tool version manager (ruby, node, python, etc.)
+       -> direnv                      #     per-directory .envrc
        -> starship                    #     prompt
        -> bash-completion             #     tab completion; loads files from
                                       #     ~/.local/share/bash-completion/completions on first use
@@ -144,11 +159,12 @@ Shell loads in this order:
        -> fzf                         #     Ctrl-T: find files, Alt-C: cd dir
        -> atuin                       #     Ctrl-R: history search, Up: history
        -> aws completion              #     aws CLI tab completion
-       -> mise                          #     tool version manager (ruby, node, python, etc.)
        -> ~/.bash_local               #     machine/project config
        -> ~/.bash_functions           #     machine-specific functions
        -> .bash_aliases               #     aliases, functions, compression
 ```
+
+Each tool is set up once: `.bashrc` skips what `~/.bash.eba` already initialised.
 
 **Shell options** (`.bashrc`):
 
@@ -184,7 +200,7 @@ Defined in `.bash_aliases`. All aliases adapt to the current platform.
 | `ps` | `procs` | Modern ps (if available) |
 | `up` | `cd ..` | |
 | `cls` | `clear; lsm` | Clear screen and list |
-| `update` | `brew upgrade` / `apt upgrade` / `dnf upgrade` | Platform-aware |
+| `update` | `brew update && brew upgrade` (macOS), `sudo apt update && sudo apt upgrade -y`, or `sudo dnf upgrade -y` | Uses the first of brew, apt, dnf found |
 | `myip` | `curl icanhazip.com` | Public IP address |
 | `plz` | Re-run last command with `sudo` | |
 | `space` | `df -h` | Disk free space |
@@ -192,14 +208,15 @@ Defined in `.bash_aliases`. All aliases adapt to the current platform.
 | `restart` | `source ~/.bash_profile` | Reload shell config |
 | `ports` | `lsof` (mac) / `ss -tlnp` (linux) | Listening ports |
 | `reveal` | `open .` (mac) / `xdg-open .` (linux) | Open file manager |
-| `download` | `wget -r -p --no-parent ...` | Mirror a web page |
+| `download` | `wget -r -p --no-parent ...` | Mirror a web page (needs wget) |
+| `help` | `tldr` | Simplified man pages (tealdeer); `help curl` |
+| `g` | `z` | zoxide jump, unless a `g` function exists |
 
 | Function | Usage |
 |----------|-------|
 | `weather` | `weather London` -- terminal weather forecast |
 | `incognito` | `incognito start/stop` -- disable/enable history |
 | `pman` | `pman grep` -- render man page as PDF |
-| `help` | `help curl` -- simplified man page (tealdeer) |
 | `aliases` | `aliases` -- list all aliases and functions with descriptions |
 
 **File compression** (requires jpegoptim, pngquant, oxipng, ghostscript, img2pdf -- installed via Brewfile):
@@ -233,7 +250,7 @@ Shell history search and sync. Configured in `.config/atuin/config.toml`.
 | Secrets filter | On (hides commands with tokens/passwords) |
 | Enter accept | On (Enter runs selected command) |
 
-Keybindings (set in `.bashrc`):
+Keybindings (bound by `atuin init bash`, which `.bashrc` runs; it brings its own bash-preexec):
 
 | Key | Action |
 |-----|--------|
@@ -242,7 +259,8 @@ Keybindings (set in `.bashrc`):
 
 ### FZF
 
-Fuzzy finder. Keybindings loaded in `.bashrc`.
+Fuzzy finder. `.bashrc` runs `fzf --bash` for the key bindings and completion; only when that is unavailable
+(fzf older than 0.48) does it source the files the Homebrew or distribution package ships.
 
 | Key | Action |
 |-----|--------|
@@ -260,7 +278,7 @@ Smarter `cd` that learns your most-used directories. Initialized in `.bashrc`.
 
 ### Git
 
-Configured in `.gitconfig` with Hunk as the pager.
+Configured in `.gitconfig`; the pager is chosen per machine (Hunk, else delta).
 
 **Hunk** (diff pager):
 
@@ -274,7 +292,7 @@ Configured in `.gitconfig` with Hunk as the pager.
 
 | Tool | Usage |
 |------|-------|
-| VS Code | `git difftool` / `git mergetool` open VS Code |
+| VS Code | `diff.tool` and `merge.tool` are Git's built-in `vscode` tool: `git difftool` / `git mergetool` open VS Code |
 | zdiff3 | Conflicts show base + ours + theirs |
 | rerere | Remembers conflict resolutions for reuse |
 
@@ -447,6 +465,7 @@ Configured in `.tmux.conf`. Uses [TPM](https://github.com/tmux-plugins/tpm) for 
 
 | Plugin | Purpose |
 |--------|---------|
+| tpm | The plugin manager |
 | tmux-sensible | Sensible defaults |
 | tmux-pain-control | Intuitive pane navigation and resizing |
 | tmux-mode-indicator | Shows current mode in status bar |
@@ -454,6 +473,7 @@ Configured in `.tmux.conf`. Uses [TPM](https://github.com/tmux-plugins/tpm) for 
 | tmux-yank | Copy to system clipboard |
 | tmux-fzf | FZF integration for sessions, windows, panes |
 | tmux-sessionx | Session manager (`prefix + O`) |
+| tmux-palette | Command palette (`Ctrl-Space`, no prefix); `Alt-f` finds a pane, `Alt-m` moves one |
 | tmux-powerkit | Status bar: datetime, battery, CPU, memory, git, hostname |
 
 Mouse enabled. Catppuccin Mocha theme. Status bar shows date, time, and mode.
@@ -467,17 +487,17 @@ git clone https://github.com/tmux-plugins/tpm ~/.tmux/plugins/tpm
 
 ### Ghostty
 
-Terminal emulator (macOS). Configured in `.config/ghostty/config`.
+Terminal emulator ([install](install.md#ghostty)). Configured in `.config/ghostty/config`.
 
 | Setting | Value |
 |---------|-------|
 | Theme | Tokyo Night |
-| Font | Iosevka Term Nerd Font, 12pt |
+| Font | IosevkaTerm Nerd Font, 11pt |
 | Background | 98% opacity with blur |
 | Cursor | Bar, no blink |
 | Copy on select | On (auto-copies to clipboard) |
 | Window state | Restored on restart |
-| Shell integration | Bash |
+| Shell integration | Detected automatically; `ssh-env` and `ssh-terminfo` features on |
 
 ### htop
 
@@ -676,4 +696,7 @@ Two files:
 | `.gitignore_global` | `core.excludesfile` in `.gitconfig` |
 | `.config/git/ignore` | Git XDG convention (automatic) |
 
-Ignores: `.DS_Store`, macOS metadata (`._*`, `.Spotlight-V100`), editor files (`.swp`, `*~`, `.idea/`), env files (`.env`, `.env.local`), `*.log`, Claude Code settings.
+`.gitignore_global` ignores macOS metadata (`.DS_Store`, `._*`, `.Spotlight-V100`, ...), editor files (`*.swp`, `*.swo`,
+`*~`, `*.bak`, `.idea/`, `.vscode/settings.json`, `*.sublime-workspace`), `.env.local`, `.env.*.local`, `*.log` and
+`.claude/settings.local.json`. It does not ignore a plain `.env`. `.config/git/ignore` ignores only
+`.claude/settings.local.json`.

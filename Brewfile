@@ -2,10 +2,11 @@
 # macOS: brew bundle --file=~/dev/dotfiles/Brewfile
 # Linux: packages are handled by install.sh (apt/dnf + release binaries)
 #
-# Project toolchains (ruby, node, python, terraform, sops, ...) come from each
-# repository's mise.toml, not from here. The global npm CLIs live in
-# .config/mise/config.toml; gh, glab, jira-cli, confluence-cli and the AWS CLI
-# in .config/mise/conf.d/dotfiles-clis.toml (pinned, same on every platform).
+# Project toolchains (ruby, node, python, terraform, ...) come from each
+# repository's mise.toml, not from here; sops and age are installed from this
+# file. The global npm CLIs live in .config/mise/config.toml; gh, glab,
+# jira-cli, confluence-cli and the AWS CLI in .config/mise/conf.d/dotfiles-clis.toml
+# (pinned, same on every platform).
 
 tap "modem-dev/tap"
 tap "instantclienttap/instantclient"
