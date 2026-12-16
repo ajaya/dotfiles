@@ -52,7 +52,7 @@ if [[ $mode == check ]]; then
   done
   if [[ $EUID -eq 0 ]] && id "$AGENT" >/dev/null 2>&1; then
     for p in "$OWNER_HOME" "$OWNER_HOME/.ssh" "$OWNER_HOME/.secrets.d" "$OWNER_HOME/.claude" /opt/apps/dev; do
-      if sudo -u "$AGENT" ls "$p" >/dev/null 2>&1; then bad "$AGENT can list $p"; else ok "$AGENT cannot list $p"; fi
+      if sudo -H -u "$AGENT" ls "$p" >/dev/null 2>&1; then bad "$AGENT can list $p"; else ok "$AGENT cannot list $p"; fi
     done
     if grep -q -E '^[A-Z_]*(TOKEN|SECRET|PASSWORD|_KEY)[A-Z_]*=' <<<"$(sudo -u "$AGENT" -i env)"; then
       bad "$AGENT login env has credentials"
@@ -61,14 +61,17 @@ if [[ $mode == check ]]; then
     fi
     if [[ -x "$SCAN_DST" && "$(stat -f %Su "$SCAN_DST")" == root ]]; then ok "secret scan installed, root-owned"
     else bad "secret scan missing or not root-owned: $SCAN_DST"; fi
-    probe="$AH/work/.scan-probe"
-    sudo -u "$AGENT" git init -q "$probe" 2>/dev/null || true
-    if grep -q agent-secret-scan <<<"$(sudo -u "$AGENT" git -C "$probe" hook list pre-commit 2>/dev/null)"; then
-      ok "$AGENT commits are scanned"
+    # read-only: look at the configuration, never create a repository in the agent's folders
+    if [[ -x "$GITLEAKS_DST" && "$(stat -f %Su "$GITLEAKS_DST")" == root ]]; then ok "gitleaks for the scan installed, root-owned"
+    else bad "gitleaks for the scan missing or not root-owned: $GITLEAKS_DST"; fi
+    if [[ "$(stat -f %Su "$GITCONF_AGENT" 2>/dev/null)" == root ]] \
+       && grep -qx "$GITCONF_AGENT" <<<"$(git config --system --get-all "includeIf.gitdir:$AH/.path" 2>/dev/null)" \
+       && grep -q "$SCAN_DST pre-commit" <<<"$(git config --file "$GITCONF_AGENT" --get-all hook.agent-secret-scan.command 2>/dev/null)" \
+       && grep -q "$SCAN_DST pre-push" <<<"$(git config --file "$GITCONF_AGENT" --get-all hook.agent-secret-scan-push.command 2>/dev/null)"; then
+      ok "$AGENT commits and pushes are scanned"
     else
       bad "$AGENT commits are not scanned"
     fi
-    rm -rf "$probe"
   else
     echo "note: run with sudo to test what $AGENT can read"
   fi
@@ -92,18 +95,26 @@ run chmod 700 /opt/apps
 # 3. agent's settings, git identity, work folder
 for f in .claude/settings.json .codex/config.toml; do
   [[ -f "$TEMPLATES/$f" ]] || { echo "missing template $TEMPLATES/$f" >&2; exit 1; }
-  run install -d -o "$AGENT" -g staff -m 700 "$AH/$(dirname "$f")"
+  d="$AH/$(dirname "$f")"
+  # the agent owns these folders and could plant symlinks: root must never write or chown through one
+  [[ ! -L "$d" ]] || { echo "refusing: $d is a symlink" >&2; exit 1; }
+  run install -d -o "$AGENT" -g staff -m 700 "$d"
   if [[ $mode == apply ]]; then
-    sed "s|@OWNER_HOME@|$OWNER_HOME|g" "$TEMPLATES/$f" >"$AH/$f"; chown "$AGENT:staff" "$AH/$f"; chmod 600 "$AH/$f"
+    tmp="$(mktemp)"   # root-owned, 0600; the agent never sees it
+    sed "s|@OWNER_HOME@|$OWNER_HOME|g" "$TEMPLATES/$f" >"$tmp"
+    [[ ! -L "$AH/$f" ]] || rm -f "$AH/$f"   # drop a planted symlink (removes the link, not its target)
+    install -S -m 600 -o "$AGENT" -g staff "$tmp" "$AH/$f"
+    rm -f "$tmp"
     echo "+ installed $AH/$f"
   else
     echo "would install $TEMPLATES/$f -> $AH/$f (with your home folder filled in)"
   fi
 done
+[[ ! -L "$AH/work" ]] || { echo "refusing: $AH/work is a symlink" >&2; exit 1; }
 run install -d -o "$AGENT" -g staff -m 700 "$AH/work"
-run sudo -u "$AGENT" git config --global user.name "agent ($(scutil --get LocalHostName 2>/dev/null || hostname -s))"
-run sudo -u "$AGENT" git config --global user.email "agent@localhost.invalid"
-run sudo -u "$AGENT" git config --global init.defaultBranch master
+run sudo -H -u "$AGENT" git config --global user.name "agent ($(scutil --get LocalHostName 2>/dev/null || hostname -s))"
+run sudo -H -u "$AGENT" git config --global user.email "agent@localhost.invalid"
+run sudo -H -u "$AGENT" git config --global init.defaultBranch master
 
 # 4. secret scan the agent cannot edit
 [[ -f "$SCAN_SRC" ]] || { echo "missing $SCAN_SRC" >&2; exit 1; }
