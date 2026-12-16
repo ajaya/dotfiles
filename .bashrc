@@ -92,8 +92,11 @@ if command -v zoxide &>/dev/null && ! declare -F __zoxide_hook >/dev/null; then
 fi
 
 # FZF (Ctrl-T: find files, Alt-C: cd into directory)
+# fzf 0.48+ prints its own setup (fzf --bash); older distro packages ship files.
 if declare -F __fzf_select__ >/dev/null; then
   :
+elif command -v fzf &>/dev/null && _fzf_init="$(fzf --bash 2>/dev/null)" && [[ -n "$_fzf_init" ]]; then
+  eval "$_fzf_init"
 elif [[ -n "${BREW_PREFIX:-}" ]]; then
   source "$BREW_PREFIX/opt/fzf/shell/completion.bash" 2>/dev/null
   [[ -f "$BREW_PREFIX/opt/fzf/shell/key-bindings.bash" ]] && source "$BREW_PREFIX/opt/fzf/shell/key-bindings.bash"
@@ -106,6 +109,7 @@ elif [[ -f /usr/share/fzf/shell/key-bindings.bash ]]; then
 elif [[ -f "$HOME/.fzf.bash" ]]; then
   source "$HOME/.fzf.bash"
 fi
+unset _fzf_init
 
 # Atuin (Ctrl-R: history search, Up: shell history). Its init brings its own
 # bash-preexec and binds both keys.
