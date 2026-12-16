@@ -100,4 +100,23 @@ grep -q 'svc' <<<"$("$rs" remind --dry-run)" || fail "remind did not report an e
 # no value outside the vault (state, registry, config dir)
 for v in old-1 "$new" "$newer"; do grep -rq -- "$v" "$tmp/conf" && fail "a value is stored in the config folder"; done
 
+# a group changed in the vault after rotate-secret read it is not overwritten from its older copy
+printf 'by-hand-1' | "$secret" set stale ZZ_STALE_A
+python3 - "$rs" "$secret" <<'PY' || fail "save over a changed vault group"
+import importlib.machinery, importlib.util, subprocess, sys
+loader = importlib.machinery.SourceFileLoader("rs", sys.argv[1])
+spec = importlib.util.spec_from_loader("rs", loader)
+m = importlib.util.module_from_spec(spec)
+loader.exec_module(m)
+v = m.Vault()
+vals = v.load("stale")
+subprocess.run([sys.argv[2], "set", "stale", "ZZ_STALE_B"], input=b"by-hand-2", check=True)
+try:
+    v.save("stale", {**vals, "ZZ_STALE_A": "rotated"})
+except m.Stop:
+    sys.exit(0)
+sys.exit(1)
+PY
+[[ -n "$("$secret" run stale -- sh -c 'printf %s "${ZZ_STALE_B:-}"')" ]] || fail "hand edit lost"
+
 echo "rotate-secret: all checks passed"

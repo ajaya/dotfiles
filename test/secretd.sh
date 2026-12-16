@@ -9,7 +9,8 @@ secretd="$repo_root/bin/secretd"
 client="$repo_root/bin/agent-secret"
 tmp="$(mktemp -d)"
 export SECRETS_DIR="$tmp/vault" SECRETD_SOCKET="$tmp/agent.sock"
-trap '"$secretd" close >/dev/null 2>&1 || true; rm -rf "$tmp"' EXIT
+export SECRETD_UNLOCK_SOCKET="$tmp/unlock.sock" SECRETD_NO_LOCK_WATCH=1
+trap '"$secretd" lock >/dev/null 2>&1 || true; "$secretd" close >/dev/null 2>&1 || true; rm -rf "$tmp"' EXIT
 
 fail() { echo "FAIL: $*" >&2; exit 1; }
 
@@ -65,6 +66,19 @@ log="$SECRETS_DIR/audit.log"
 grep -q '"op": "exec"' "$log" || fail "exec not audited"
 grep -q 'denied by approver' "$log" || fail "denial not audited"
 grep -q -E 'agent-tok-1|prod-pass-22|stand-33|never-44' "$log" && fail "value in audit log"
+
+# a vault file changed after unlock is not served from the old in-memory copy (owner unlock and agent lease)
+"$secretd" unlock prod --for 2m >/dev/null 2>&1
+for _ in 1 2 3 4 5 6 7 8 9 10; do [[ -S "$SECRETD_UNLOCK_SOCKET" ]] && break; sleep 0.2; done
+grep -qx 'ZZ_PROD_PASSWORD=prod-pass-22' <<<"$("$secretd" get prod)" || fail "unlocked group not served"
+printf 'prod-pass-NEW' | "$secret" set prod ZZ_PROD_PASSWORD
+"$secretd" get prod >"$tmp/stale.out" 2>/dev/null && fail "stale unlocked group served after secret set"
+grep -q 'prod-pass-22' "$tmp/stale.out" && fail "stale value printed"
+printf 'agent-tok-NEW' | "$secret" set ci-agent ZZ_AGENT_TOKEN
+"$client" run ci-agent -- true 2>/dev/null && fail "stale agent raw grant served after secret set"
+"$client" exec deploy web1 >"$tmp/stale.out" 2>/dev/null && fail "action ran with a stale group"
+grep -q 'prod-pass-22' "$tmp/stale.out" && fail "action got the stale value"
+grep -q 'stale' "$log" || fail "stale refusal not audited"
 
 "$secretd" close >/dev/null
 "$client" ls 2>/dev/null && fail "lease still answering after close"
