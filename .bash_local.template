@@ -71,13 +71,5 @@
 # Tools that get a vault group automatically: tool:group, "?" = only if unlocked, never ask.
 # SECRET_WRAP="brew:github? gh:github"
 
-# # Cloudflare
-# export CLOUDFLARE_API_TOKEN=""
-
-# # GitLab
-# export GITLAB_API_TOKEN=""
-# export GIT_HTTP_PASSWORD=""
-# export GLAB_TOKEN=""
-
-# # Restic
-# export RESTIC_PASSWORD=""
+# Tokens (Cloudflare, GitLab, restic, ...) go in the vault, not here:
+#   secret set GROUP NAME     then: secret run GROUP -- command
