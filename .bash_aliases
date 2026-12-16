@@ -171,7 +171,7 @@ if [[ -f "${SECRETS_DIR:-$HOME/.secrets.d}/identity.txt" ]]; then
   # flarectl reads only CF_API_TOKEN. With one Cloudflare token per zone in the vault group `cloudflare`, name the one
   # it uses in ~/.bash_local: FLARECTL_TOKEN_VAR=CLOUDFLARE_EXAMPLE_COM_TOKEN
   if [[ -n "${FLARECTL_TOKEN_VAR:-}" && "$FLARECTL_TOKEN_VAR" =~ ^[A-Za-z_][A-Za-z0-9_]*$ ]] && command -v flarectl &>/dev/null; then
-    flarectl() { secret run cloudflare -- bash -c 'CF_API_TOKEN="${!1}"; shift; exec flarectl "$@"' flarectl "$FLARECTL_TOKEN_VAR" "$@"; }
+    flarectl() { secret run cloudflare -- bash -c 'export CF_API_TOKEN="${!1}"; shift; exec flarectl "$@"' flarectl "$FLARECTL_TOKEN_VAR" "$@"; }
   fi
 fi
 
