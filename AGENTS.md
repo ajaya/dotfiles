@@ -83,11 +83,11 @@ case.
   - `.config/mise/conf.d/dotfiles-clis.toml` with `os = ["linux"]` for Linux
     (apt/dnf in `install/packages.sh` only for base packages)
   - `.config/mise/config.toml` if mise should manage it
-  - `README.md` tool tables and usage sections
+  - `docs/tools.md` tool tables and usage sections (and `README.md` when it changes what dotfiles supports)
   - `CHANGELOG.md`
   - `SECURITY.md` if installer trust assumptions change
   - `cspell.json` if new tool names are valid vocabulary
-- Keep README tools grouped by purpose.
+- Keep `docs/tools.md` tools grouped by purpose.
 - Keep shell scripts portable Bash and verify them with `bash -n`.
 
 ## Pre-Commit Checklist

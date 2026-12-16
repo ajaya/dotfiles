@@ -73,7 +73,7 @@ sequenceDiagram
 Shortcuts: `SECRET_WRAP` in `~/.bash_local` wraps tools so `gh` or `brew` get their token without typing
 `secret run`. Groups listed in `~/.secrets.d/always-ask` (production, admin) are never unlocked: every use asks.
 
-### An agent in your session (attended)
+### AI agents in your session
 
 ```mermaid
 flowchart TD
@@ -142,6 +142,73 @@ A token's name at the provider is its name where it is stored, and each token co
 
 A token at the provider that matches no stored name is unused: delete it.
 
+## Setting up
+
+### The vault on a new machine
+
+```bash
+secret init --recovery age1...           # once; keep the recovery key's private half offline
+secret set github GH_TOKEN               # hidden prompt, or: printf %s "$value" | secret set github GH_TOKEN
+secret import cloudflare ~/.secrets      # move an old plain-text file in ($VAR and $(...) lines are named, not copied)
+secret ls                                # groups and names, never values
+```
+
+A machine without a vault still loads `~/.secrets` from `.bash_profile` and says so; once the vault exists it is no
+longer loaded. Import it, then delete it (after `cred-backup add ~/.secrets`).
+
+### Daily settings (`~/.bash_local` and `~/.secrets.d`)
+
+| Setting | Effect |
+|---|---|
+| `SECRET_UNLOCK="github cloudflare"` | Groups `secret unlock` opens with one Touch ID, until `--for` runs out (default 10h), the screen locks or `secret lock` |
+| `SECRET_WRAP="brew:github?"` | Wraps a tool so it fetches its group itself (`?`: only when unlocked, never ask) |
+| `FLARECTL_TOKEN_VAR=CLOUDFLARE_EXAMPLE_COM_TOKEN` | Which zone token from the `cloudflare` group `flarectl` gets |
+| `~/.secrets.d/always-ask` | Groups never unlocked: every use asks (production, admin) |
+| `~/.secrets.d/never-grant` | Groups never served to an unattended agent |
+
+### AI agents in your session
+
+`claude`, `codex`, `gemini`, `copilot`, `pi`, `opencode`, `hermes` and `grok` are aliases for `agent-run <agent>`,
+which removes credential-like variables and sets `CLAUDE_CODE_SUBPROCESS_ENV_SCRUB=1`. `AGENT_RUN_KEEP="NAME ..."`
+keeps a variable; `AGENT_RUN_VERBOSE=1` names what was removed. When an agent needs a credential, you run the
+`secret run` command (agents are denied `secret run`, `unlock` and `set`).
+
+Leaks are caught twice: `git-secret-scan` (gitleaks) runs before every commit and push, and
+`agent-transcript-scrub` redacts agent transcripts nightly at 03:30 (log `~/Library/Logs/agent-transcript-scrub.log`).
+
+### Your first unattended night
+
+Once:
+
+1. `sudo bin/agent-user-setup` to preview, `--apply` to create the `agent` user (keep its password in your password
+   manager), `--check` to verify.
+2. `sudo bin/agent-egress install`: the agent reaches only the hosts in `agent/egress-allow.txt`.
+3. The agent's own token, scoped and expiring: for example a GitHub fine-grained token for the repositories it may
+   change (Contents and Pull requests read/write), stored with `secret set github-agent GH_TOKEN`.
+4. Its Claude login: `sudo -iu agent`, `claude`, `/login`; then `gh auth setup-git`; `exit`.
+5. Phone approval: settings in `~/.config/secretd/approve-ha.env`; test with
+   `SECRETD_APPROVE_TIMEOUT=120 secretd-approve-ha test "try" 1; echo $?` and tap Allow (prints `0`).
+
+Each night:
+
+```bash
+secretd open --for 10h --raw github-agent          # add --action NAME=GROUP or --standby GROUP --approver secretd-approve-ha as needed
+sudo -iu agent
+tmux new -s night
+cd ~/work && agent-secret run github-agent -- gh repo clone OWNER/REPO && cd REPO
+claude --dangerously-skip-permissions "fix the failing tests on a branch and open a pull request"
+```
+
+Detach with `Ctrl-b d`. Each morning: `secretd log 50` (names only), `secretd close` if it is still open, then
+review its pull requests. Start with a read-mostly task and one grant; widen the lease when the log matches what
+the work needed.
+
+### Rotation
+
+`rotate-secret status` shows every registered credential; `rotate-secret ID` rotates one; a 09:00 job
+(`rotate-secret remind`) sends a phone notification when something is due within 14 days. How it works:
+[rotate-secret.md](rotate-secret.md).
+
 ### Before you change any credential file
 
 `cred-backup add PATH` first: it copies the file into an encrypted disk image, so a mistake can be undone without
@@ -151,32 +218,28 @@ leaving a plain-text backup behind.
 
 | Command | What it does |
 |---|---|
-| `secret` | Encrypted vault `~/.secrets.d` (sops + age, key in the Secure Enclave): `init`, `ls`, `set`, `import`, `run GROUP -- cmd`, `unlock`, `lock` |
-| `secretd` | Holds unlocked groups in memory for the day; serves leases to the `agent` user (`open`, `status`, `close`, `log`) |
-| `agent-secret` | The agent's client for a lease: `ls`, `run`, `exec ACTION`, `request GROUP` |
+| `secret` | The vault: `init`, `ls`, `set`, `unset`, `import`, `run GROUP -- cmd`, `unlock`, `lock`, `edit` |
+| `secretd` | Holds unlocked groups in memory; serves leases to the `agent` user: `open`, `status`, `close`, `log` |
+| `agent-secret` | The agent's side of a lease: `ls`, `run GROUP -- cmd`, `exec ACTION`, `request GROUP "why"` |
 | `secretd-approve-ha` | Phone approval for standby groups through a Home Assistant notification |
-| `agent-run` | Starts an agent with credential-like variables removed from its environment (agent aliases in `.bash_aliases`) |
-| `git-secret-scan` | gitleaks before every commit and push (config hooks in `.gitconfig`) |
+| `agent-run` | Starts an agent without credential-like variables (aliases in `.bash_aliases`) |
+| `git-secret-scan` | gitleaks before every commit and push (hooks configured in `.gitconfig`) |
 | `agent-transcript-scrub` | Redacts secrets in agent transcripts; nightly launchd job |
-| `rotate-secret` | Rotates vault credentials and their copies; `status`, `due`, `resume`, `adopt`, `remind` (registry in `~/.config/rotate-secret/`) |
-| `cred-backup` | Adds credential files to an encrypted disk image before they are changed or deleted |
-| `agent-user-setup` | Creates the `agent` user for unattended runs (`sudo … --apply`, `--check`); templates in `agent/user/` |
-| `agent-egress` | Network allowlist for the `agent` user with pf (`rules`, `sudo … install`, `status`, `off`); hosts in `agent/egress-allow.txt` |
-
-Rule for any change to a credential file: `cred-backup add PATH` first.
+| `rotate-secret` | Checks and rotates vault credentials and their copies ([rotate-secret.md](rotate-secret.md)) |
+| `cred-backup` | Adds credential files to an encrypted disk image before they change |
+| `agent-user-setup` | Creates and checks the `agent` user; its settings templates are in `agent/user/` |
+| `agent-egress` | pf network allowlist for the `agent` user: `rules`, `install`, `status`, `off` |
 
 ## Documents
 
 | Document | Contents |
 |---|---|
-| [strategy.md](strategy.md) | Threat model and the layered design: vault, environment, agent user, broker |
-| [autonomous-agents.md](autonomous-agents.md) | Recommendation for unattended agent sessions (phases) |
-| [rotate-secret-redesign.md](rotate-secret-redesign.md) | Review of the old rotation script and the design of its replacement |
-| [research/report.md](research/report.md) | What existed in December 2026 for keeping credentials from agents, compared with this design; notes from the five research tracks beside it |
+| [strategy.md](strategy.md) | Why it is built this way: the rule, tiers, guardrails, the unattended design, alternatives, limits |
+| [rotate-secret.md](rotate-secret.md) | How `rotate-secret` works: registry, providers, copies, the resumable rotation |
+| [research.md](research.md) | What else existed in December 2026 for keeping credentials from agents, compared with this design |
 
 ## Local only (`private/`, never committed)
 
-Machine-specific material lives in `docs/secrets/private/`, which `.gitignore` excludes: the action plan with
-the remaining personal steps (start there), the credential inventory, the agent inventory, the Full Disk Access
-audit, the inventory scan script and the old `rotate-secret`. Keep a copy in the encrypted backup
-(`cred-backup add docs/secrets/private`).
+`docs/secrets/private/` is excluded by `.gitignore`. It holds machine-specific material: the action plan with the
+remaining personal steps (start there), inventories, audits and an archive of working notes. Keep a copy in the
+encrypted backup (`cred-backup add docs/secrets/private`).
