@@ -48,13 +48,14 @@ installed by id from the Marketplace through the `code` CLI.
 
 Linux npm CLIs managed by mise (`dotfiles-clis.toml`, exact versions):
 
-- `hunkdiff`, `@openai/codex`, `confluence-cli`: install scripts skipped.
-- `@anthropic-ai/claude-code`: install script allowed; it links the
-  package's native binary.
+- `confluence-cli`: install scripts skipped.
+
+Claude Code, Codex, Hunk and pi are release binaries through mise's `aqua:`
+backend (checked against the aqua registry's checksums), not npm packages.
 
 Global npm CLIs managed by mise (`.config/mise/config.toml`, exact versions):
 
-- `@bitwarden/cli`, `@earendil-works/pi-coding-agent`: install scripts skipped.
+- `@bitwarden/cli`: install scripts skipped.
 - `@googleworkspace/cli`, `pinchtab`: install scripts allowed; they download
   the pinned release binary and verify its SHA-256 checksum.
 - `tmux-ide`: install script allowed; it links the package's own workspace

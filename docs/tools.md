@@ -106,8 +106,8 @@ section; none needs dotfiles config. `confluence-cli` is one of the
 | [mise](https://mise.jdx.dev/) | Tool version manager for Ruby, Node, Python, and shell tools | `.config/mise/config.toml`, activate in `.bashrc` |
 
 Global npm CLIs are mise tools (`npm:` backend) so they survive Node upgrades:
-`bw` (`@bitwarden/cli`), `gws` (`@googleworkspace/cli`), `pinchtab`, `pi`
-(`@earendil-works/pi-coding-agent`) and `tmux-ide`. mise installs them with
+`bw` (`@bitwarden/cli`), `gws` (`@googleworkspace/cli`), `pinchtab` and
+`tmux-ide`. `pi` is its release binary (mise `aqua:` backend). mise installs them with
 npm and skips install scripts unless the tool opts in with `npm_args`
 (`gws`, `pinchtab`, `tmux-ide`).
 
@@ -120,7 +120,7 @@ npm and skips install scripts unless the tool opts in with `npm_args`
 | [rtk](https://www.rtk-ai.app/) | CLI proxy for compact command output in AI-assisted workflows | standalone |
 | [GitHub Copilot CLI](https://docs.github.com/en/copilot/concepts/agents/about-copilot-cli) | Copilot coding agent in the terminal | standalone |
 | [Antigravity CLI](https://antigravity.google/product/antigravity-cli) | Google's coding agent in the terminal (`agy`, macOS) | standalone |
-| [pi](https://www.npmjs.com/package/@earendil-works/pi-coding-agent) | Coding agent in the terminal | mise (`npm:` backend) |
+| [pi](https://github.com/earendil-works/pi) | Coding agent in the terminal | mise (`aqua:` backend) |
 
 
 ## Configuration

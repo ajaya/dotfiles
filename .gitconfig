@@ -28,7 +28,7 @@
 # Git's default), so Git never calls a pager the machine lacks.
 # Install source:
 #   macOS: Brewfile -> modem-dev/tap/hunk
-#   Linux: install.sh -> npm i -g hunkdiff
+#   Linux: mise (.config/mise/conf.d/dotfiles-clis.toml)
 
 [diff]
 	renames = copies
