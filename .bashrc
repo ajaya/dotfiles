@@ -76,19 +76,15 @@ if [[ -z "${BASH_COMPLETION_VERSINFO:-}" ]]; then
   fi
 fi
 # Completions in ~/.local/share/bash-completion/completions (install.sh writes gh and glab there) load on
-# first use through bash-completion. Without bash-completion, source them now. ~/.local/etc/bash_completion.d
-# is the older folder, still read for tools that write there; either way a command that has one is skipped.
-_comp_dirs=("$HOME/.local/etc/bash_completion.d")
-declare -F _comp_load >/dev/null || declare -F __load_completion >/dev/null ||
-  _comp_dirs+=("${XDG_DATA_HOME:-$HOME/.local/share}/bash-completion/completions")
-for _d in "${_comp_dirs[@]}"; do
-  for f in "$_d"/*; do
+# first use through bash-completion. Without bash-completion, source them now, skipping commands that have one.
+if ! declare -F _comp_load >/dev/null && ! declare -F __load_completion >/dev/null; then
+  for f in "${XDG_DATA_HOME:-$HOME/.local/share}/bash-completion/completions"/*; do
     [[ -f "$f" ]] || continue
     _cmd="$(basename "$f" .bash)"
     complete -p "$_cmd" &>/dev/null || source "$f"
   done
-done
-unset f _d _cmd _comp_dirs
+  unset f _cmd
+fi
 
 # Zoxide (z to jump, zi for interactive fzf picker)
 if command -v zoxide &>/dev/null && ! declare -F __zoxide_hook >/dev/null; then

@@ -10,8 +10,7 @@ All notable changes to these dotfiles are documented here.
   `agy` starts through `agent-run` like the others.
 - Generated completions (gh, glab) move to bash-completion's own user folder,
   `~/.local/share/bash-completion/completions`, and load on first use instead of at every shell start; the
-  installer removes its old copies from `~/.local/etc/bash_completion.d`, which `.bashrc` still reads for tools
-  that write there.
+  installer removes its old copies from `~/.local/etc/bash_completion.d`, which `.bashrc` no longer reads.
 - The documentation is reorganized: the README is an overview with the steps for each area; the installer and
   tool reference are in `docs/install.md` and `docs/tools.md`; credentials and agents in `docs/secrets/`.
 - Credentials move to an encrypted vault, `~/.secrets.d`, managed by the new `secret` command

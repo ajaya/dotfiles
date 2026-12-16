@@ -239,7 +239,6 @@ dotfiles/
 | `~/.config/smug/*.yml` | Tmux session layouts |
 | `~/.config/glab-cli/config.yml` | GitLab auth tokens |
 | `~/.local/share/bash-completion/completions/` | Completion files, loaded on first use: `install.sh` writes `gh` and `glab`; other tools add theirs (one file per command, named after it) |
-| `~/.local/etc/bash_completion.d/` | Older completion folder, still sourced at shell start for tools that write there; new tools should use the folder above |
 
 ## Adding a dotfile
 

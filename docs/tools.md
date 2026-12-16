@@ -134,7 +134,6 @@ Shell loads in this order:
        -> starship                    #     prompt
        -> bash-completion             #     tab completion; loads files from
                                       #     ~/.local/share/bash-completion/completions on first use
-       -> ~/.local/etc/bash_completion.d  #   older folder, sourced for tools that still write there
        -> zoxide                      #     z: jump, zi: interactive picker
        -> fzf                         #     Ctrl-T: find files, Alt-C: cd dir
        -> bash-preexec + atuin        #     Ctrl-R: history search, Up: history
