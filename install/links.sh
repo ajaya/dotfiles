@@ -1,5 +1,8 @@
 # install/links.sh - symlink tracked dotfiles and seed local templates
 # shellcheck shell=bash
+#
+# Plain symlinks, not stow or mise's dotfiles command: the links must exist
+# before mise reads ~/.config/mise, and they need nothing installed first.
 
 HOME_FILES=(
   .bash_profile .bashrc .bash_aliases

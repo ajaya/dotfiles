@@ -1,4 +1,5 @@
 # VS Code extensions install.sh installs when missing (one id per line).
+# A list here rather than Brewfile `vscode "id"` entries: Linux has no Brewfile.
 # Family-baseline extensions are not listed: EBA's repositories recommend them.
 catppuccin.catppuccin-vsc
 catppuccin.catppuccin-vsc-icons

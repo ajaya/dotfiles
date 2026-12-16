@@ -42,6 +42,9 @@ configure_git_credentials() {
   git_local_set credential.helper "${helpers[@]}"
   note "credential.helper = $(printf '%s\n' "${helpers[@]}" | grep . | paste -sd ',' - || true)"
 
+  # Not gh auth setup-git / glab's equivalent: those write to ~/.gitconfig,
+  # which is a symlink into this repository, and record the binary's current
+  # path instead of the mise shim that survives upgrades.
   if [[ -x "$MISE_SHIMS/gh" ]]; then
     for host in github.com gist.github.com; do
       git_local_set "credential.https://$host.helper" "" "!$MISE_SHIMS/gh auth git-credential"

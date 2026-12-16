@@ -162,6 +162,8 @@ install_mise() {
 # The tools in dotfiles-clis.toml that apply to this OS, preceded by node and
 # aube from the global config (mise needs the npm backend's dependencies
 # installed first). Entries with os = ["linux"] are skipped on macOS.
+# Named explicitly because --no-packages installs only these clients, not
+# everything the global config lists.
 cli_tools() {
   local want=macos
   [[ $OS == Linux ]] && want=linux
