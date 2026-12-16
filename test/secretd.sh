@@ -20,7 +20,9 @@ printf 'agent-tok-1' | "$secret" set ci-agent ZZ_AGENT_TOKEN
 printf 'prod-pass-22' | "$secret" set prod ZZ_PROD_PASSWORD
 printf 'stand-33' | "$secret" set extra ZZ_EXTRA_TOKEN
 printf 'never-44' | "$secret" set bank ZZ_BANK_KEY
+printf 'ask-55' | "$secret" set askme ZZ_ASK_KEY
 echo bank >"$SECRETS_DIR/never-grant"
+echo askme >"$SECRETS_DIR/always-ask"
 
 mkdir -m 700 "$SECRETS_DIR/actions"
 cat >"$SECRETS_DIR/actions/deploy" <<'EOF'
@@ -36,6 +38,10 @@ chmod 700 "$tmp/approver"
 "$secretd" open --for 1m --raw prod --allow-user "$USER" 2>/dev/null && fail "raw grant of a non-agent group"
 "$secretd" open --for 1m --action deploy=bank --allow-user "$USER" 2>/dev/null && fail "never-grant group served"
 "$secretd" open --for 1m --standby extra --allow-user "$USER" 2>/dev/null && fail "standby without approver"
+"$secretd" open --for 1m --action deploy=askme --allow-user "$USER" 2>"$tmp/err" && fail "always-ask group served as action"
+grep -q 'always-ask' "$tmp/err" || fail "always-ask refusal not explained: $(cat "$tmp/err")"
+"$secretd" open --for 1m --raw askme --allow-user "$USER" 2>/dev/null && fail "always-ask group served raw"
+"$secretd" open --for 1m --standby askme --approver "$tmp/approver" --allow-user "$USER" 2>/dev/null && fail "always-ask group on standby"
 "$secretd" open --for 25h --raw ci-agent --allow-user "$USER" 2>/dev/null && fail "lease over 24h"
 
 "$secretd" open --for 2m --raw ci-agent --action deploy=prod --standby extra --approver "$tmp/approver" \
