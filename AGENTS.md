@@ -23,6 +23,7 @@ rtk test/secretd.sh
 rtk test/git-secret-scan.sh
 rtk test/rotate-secret.sh
 rtk test/brew-skip.sh
+rtk test/bash32.sh
 rtk test/dry-run.sh
 rtk test/idempotence.sh
 rtk npx --yes cspell --no-progress --gitignore --dot "**/*"

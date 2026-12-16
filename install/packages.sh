@@ -67,16 +67,16 @@ missing_packages() {
 }
 
 install_linux_packages() {
-  local packages=()
+  local packages=() line
   if [[ -z "$PKG_MGR" ]]; then
     note "No supported package manager (need apt or dnf); skipping"
     return
   fi
   if [[ $PKG_MGR == apt ]]; then
     run_sudo apt-get update -qq
-    mapfile -t packages < <(missing_packages "${APT_PACKAGES[@]}")
+    while IFS= read -r line; do packages+=("$line"); done < <(missing_packages "${APT_PACKAGES[@]}")
   else
-    mapfile -t packages < <(missing_packages "${DNF_PACKAGES[@]}")
+    while IFS= read -r line; do packages+=("$line"); done < <(missing_packages "${DNF_PACKAGES[@]}")
   fi
   if [[ ${#packages[@]} -eq 0 ]]; then
     note "All base packages present"
@@ -175,13 +175,13 @@ cli_tools() {
 # (user-level, no sudo, also with --no-packages). A host-managed mise config
 # provides its own tools and is left alone.
 install_mise_tools() {
-  local tools=()
+  local tools=() line
   section "Installing mise tools (user-level)..."
   if $MISE_MANAGED; then
     note "Skipping — the host-managed mise config provides them"
     return
   fi
-  mapfile -t tools < <(cli_tools)
+  while IFS= read -r line; do tools+=("$line"); done < <(cli_tools)   # not mapfile: macOS bash 3.2
   if $DRY_RUN; then
     $INSTALL_PACKAGES && dry "Would run: mise install"
     dry "Would run: mise install ${tools[*]}"

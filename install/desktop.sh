@@ -181,13 +181,13 @@ configure_vscode() {
 
   [[ -n "${DOTFILES_VSCODE_EXTENSIONS_DIR:-}" ]] && ext_args=(--extensions-dir "$DOTFILES_VSCODE_EXTENSIONS_DIR")
   # NODE_NO_WARNINGS: the code CLI prints Node deprecation warnings.
-  have="$(NODE_NO_WARNINGS=1 code "${ext_args[@]}" --list-extensions 2>/dev/null | tr '[:upper:]' '[:lower:]')"
+  have="$(NODE_NO_WARNINGS=1 code ${ext_args[@]+"${ext_args[@]}"} --list-extensions 2>/dev/null | tr '[:upper:]' '[:lower:]')"
   while read -r id; do
     id="${id%%#*}"; id="${id//[[:space:]]/}"
     [[ -z "$id" ]] && continue
     grep -qxF "$(tr '[:upper:]' '[:lower:]' <<<"$id")" <<<"$have" && continue
     note "Installing extension $id"
-    NODE_NO_WARNINGS=1 code "${ext_args[@]}" --install-extension "$id" >/dev/null
+    NODE_NO_WARNINGS=1 code ${ext_args[@]+"${ext_args[@]}"} --install-extension "$id" >/dev/null
   done < "$DOTFILES/vscode/extensions.txt"
 }
 
