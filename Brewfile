@@ -52,6 +52,7 @@ brew "yq"
 brew "colima"
 brew "docker"
 brew "docker-compose"
+brew "docker-credential-helper"   # registry logins in the macOS keychain (~/.docker/config.json credsStore: osxkeychain)
 brew "sops"
 brew "age"            # encryption for sops and bin/secret
 brew "age-plugin-se"  # age keys in the Secure Enclave (Touch ID), for bin/secret
