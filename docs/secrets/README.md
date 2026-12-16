@@ -183,24 +183,30 @@ binary the scan runs; `agent-user-setup` sets it for the agent's copy.
 
 ### Your first unattended night
 
+All of this is opt-in: `install.sh` never creates the `agent` user, changes folder permissions or loads egress
+rules. Nothing below happens until you run it.
+
 Once:
 
-1. `sudo bin/agent-user-setup` to preview, `--apply` to create the `agent` user (keep its password in your password
+1. In `~/.bash_local`, list the folders besides your home folder that hold your code, colon-separated:
+   `export AGENT_PRIVATE_DIRS="/path/to/projects"`. `bin/agent-user-setup --dirs` shows the result (no sudo).
+   Each must be an existing folder you own, not a system folder, or the script stops before changing anything.
+2. `sudo bin/agent-user-setup` to preview, `--apply` to create the `agent` user (keep its password in your password
    manager), `--check` to verify.
-2. `sudo bin/agent-egress install`: the agent reaches only the hosts in `agent/egress-allow.txt`.
-3. The agent's own token, scoped and expiring: for example a GitHub fine-grained token for the repositories it may
+3. `sudo bin/agent-egress install`: the agent reaches only the hosts in `agent/egress-allow.txt`.
+4. The agent's own token, scoped and expiring: for example a GitHub fine-grained token for the repositories it may
    change (Contents and Pull requests read/write), stored with `secret set github-agent GH_TOKEN`.
-4. Its Claude login: `sudo -iu agent`, `claude`, `/login`; then `gh auth setup-git`; `exit`.
-5. Phone approval: settings in `~/.config/secretd/approve-ha.env`; test with
+5. Its Claude login: `sudo -iu agent`, `claude`, `/login`; then `gh auth setup-git`; `exit`.
+6. Phone approval: settings in `~/.config/secretd/approve-ha.env`; test with
    `SECRETD_APPROVE_TIMEOUT=120 secretd-approve-ha test "try" 1; echo $?` and tap Allow (prints `0`). `HA_URL` must
    be `https://` (plain `http://` only for `localhost` or `127.0.0.1`, or with `HA_ALLOW_HTTP=1`).
 
-What steps 1 and 2 change on the machine (each prints what it runs; without `--apply`, `agent-user-setup` only
+What steps 2 and 3 change on the machine (each prints what it runs; without `--apply`, `agent-user-setup` only
 shows it):
 
 | Command | Changes |
 |---|---|
-| `sudo bin/agent-user-setup --apply` | Creates the hidden standard user `agent` (home `/Users/agent`) and `/Users/agent/work`. Sets `chmod 700` on your home folder and on the projects folder (`/opt/apps`, written into the script; there is no variable for it), so other users cannot read them. Installs the agent's `.claude/settings.json` and `.codex/config.toml` from `agent/user/` (mode 600, owned by `agent`) and a global Git identity for `agent`. Installs root-owned copies of the scan and of gitleaks as `/usr/local/libexec/agent-git-secret-scan` and `/usr/local/libexec/agent-gitleaks`, writes `/etc/gitconfig.agent` (pre-commit and pre-push hooks) and includes it from the system Git config for repositories under `/Users/agent` only. It copies the `gitleaks` on your PATH; if that is a mise shim, set `AGENT_GITLEAKS=/path/to/gitleaks` to name the real binary |
+| `sudo bin/agent-user-setup --apply` | Creates the hidden standard user `agent` (home `/Users/agent`) and `/Users/agent/work`. Sets `chmod 700` on your home folder and each folder in `AGENT_PRIVATE_DIRS`, so other users cannot read them. Installs the agent's `.claude/settings.json` and `.codex/config.toml` from `agent/user/` (mode 600, owned by `agent`) and a global Git identity for `agent`. Installs root-owned copies of the scan and of gitleaks as `/usr/local/libexec/agent-git-secret-scan` and `/usr/local/libexec/agent-gitleaks`, writes `/etc/gitconfig.agent` (pre-commit and pre-push hooks) and includes it from the system Git config for repositories under `/Users/agent` only. It copies the `gitleaks` on your PATH; if that is a mise shim, set `AGENT_GITLEAKS=/path/to/gitleaks` to name the real binary |
 | `sudo bin/agent-egress install` | Copies itself to `/usr/local/libexec/agent-egress/agent-egress` and the allowlist to `/etc/agent-egress/allow.txt`, writes the LaunchDaemon `/Library/LaunchDaemons/local.agent-egress.plist` (refreshes the rules at boot and every 30 minutes; log `/var/log/agent-egress.log`), and loads the `pf` rules for the `agent` user under the `com.apple/agent-egress` anchor. `sudo bin/agent-egress off` removes the rules and the LaunchDaemon; the copied files stay |
 
 `sudo bin/agent-user-setup --check` verifies the result and changes nothing.

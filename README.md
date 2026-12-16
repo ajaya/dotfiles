@@ -56,8 +56,10 @@ A host whose provisioning already set up the shell: `./install.sh --yes --no-pac
 
 ## Run AI agents unattended
 
-1. Once: `sudo bin/agent-user-setup --apply`, `sudo bin/agent-egress install`, the agent's own scoped tokens in
-   `*-agent` vault groups, and its Claude login.
+Opt-in: `install.sh` never sets this up.
+
+1. Once: `AGENT_PRIVATE_DIRS` in `~/.bash_local` (your projects folders), `sudo bin/agent-user-setup --apply`,
+   `sudo bin/agent-egress install`, the agent's own scoped tokens in `*-agent` vault groups, and its Claude login.
 2. Each night: `secretd open --for 10h --raw github-agent`, then start the agent as the `agent` user.
 3. Each morning: `secretd log`, `secretd close`, review its pull requests.
 

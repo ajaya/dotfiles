@@ -75,5 +75,8 @@
 # Tools that get a vault group automatically: tool:group, "?" = only if unlocked, never ask.
 # SECRET_WRAP="brew:github? gh:github"
 
+# Folders besides your home that bin/agent-user-setup closes to the `agent` user (opt-in; colon-separated).
+# export AGENT_PRIVATE_DIRS="/path/to/projects"
+
 # Tokens (Cloudflare, GitLab, restic, ...) go in the vault, not here:
 #   secret set GROUP NAME     then: secret run GROUP -- command

@@ -23,6 +23,7 @@ rtk test/secretd.sh
 rtk test/git-secret-scan.sh
 rtk test/rotate-secret.sh
 rtk test/brew-skip.sh
+rtk test/agent-user-setup.sh
 rtk test/bash32.sh
 rtk test/cred-backup.sh
 rtk test/pdfunlock.sh

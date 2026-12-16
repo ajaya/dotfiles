@@ -4,6 +4,9 @@
 #   sudo bin/agent-user-setup            show what would change (nothing is changed)
 #   sudo bin/agent-user-setup --apply    do it
 #   sudo bin/agent-user-setup --check    verify the separation (without sudo: only the folder modes)
+#   bin/agent-user-setup --dirs           list the folders it closes to other users (no sudo)
+#
+# Opt-in: install.sh never runs this. Nothing here happens until you run it.
 #
 # The agent never touches your folders. It works on its own clones in /Users/agent/work, fetched from the
 # git host with its own scoped token, and pushes branches; you review and merge them as usual. Nothing it
@@ -11,7 +14,13 @@
 #
 # What --apply does:
 #   1. creates the hidden standard user `agent` (macOS asks for its password; keep it in Bitwarden)
-#   2. closes your home folder (chmod 700 ~) and /opt/apps (chmod 700) to other users
+#   2. closes your home folder and your other private folders (chmod 700) to other users
+#
+# Private folders: your home folder, plus AGENT_PRIVATE_DIRS (colon-separated absolute paths, e.g.
+# where your projects live), set in your ~/.bash_local or on the command line:
+#   sudo AGENT_PRIVATE_DIRS=/srv/code bin/agent-user-setup --apply
+# Each must be an existing folder you own and not a system folder; the script stops before changing
+# anything otherwise.
 #   3. gives `agent` its Claude Code and Codex settings (agent/user/ in dotfiles; @OWNER_HOME@ there becomes your home folder), a git identity and ~/work
 #   4. installs the secret scan for the agent's commits where it cannot edit it: /usr/local/libexec, hooked
 #      in through /etc/gitconfig for repositories under /Users/agent only
@@ -22,7 +31,7 @@ set -euo pipefail
 AGENT=agent
 AH="/Users/$AGENT"
 OWNER="${SUDO_USER:-$(id -un)}"
-OWNER_HOME="$(dscl . -read "/Users/$OWNER" NFSHomeDirectory | awk '{print $2}')"
+OWNER_HOME="${AGENT_SETUP_OWNER_HOME:-$(dscl . -read "/Users/$OWNER" NFSHomeDirectory | awk '{print $2}')}"  # override: tests
 HERE="$(cd "$(dirname "$(readlink -f "${BASH_SOURCE[0]}")")/.." && pwd)"
 TEMPLATES="$HERE/agent/user"
 SCAN_SRC="$HERE/bin/git-secret-scan"
@@ -35,7 +44,8 @@ case "${1:-}" in
   --apply) mode=apply ;;
   --check) mode=check ;;
   "") ;;
-  -h|--help) sed -n '2,20p' "$0" | sed 's/^# \{0,1\}//'; exit 0 ;;
+  --dirs) mode=dirs ;;
+  -h|--help) sed -n '2,28p' "$0" | sed 's/^# \{0,1\}//'; exit 0 ;;
   *) echo "unknown option: $1 (see --help)" >&2; exit 2 ;;
 esac
 
@@ -44,14 +54,65 @@ fail=0
 ok()  { echo "ok   $*"; }
 bad() { echo "FAIL $*"; fail=1; }
 
+# AGENT_PRIVATE_DIRS from the environment, else from the owner's ~/.bash_local (read, never sourced:
+# this runs as root).
+private_setting() {
+  if [[ -n "${AGENT_PRIVATE_DIRS+set}" ]]; then printf '%s' "$AGENT_PRIVATE_DIRS"; return; fi
+  local line
+  line="$(grep -E '^[[:space:]]*(export[[:space:]]+)?AGENT_PRIVATE_DIRS=' "$OWNER_HOME/.bash_local" 2>/dev/null | tail -1)" || true
+  line="${line#*=}"; line="${line%%#*}"; line="${line%"${line##*[![:space:]]}"}"
+  line="${line#[\"\']}"; line="${line%[\"\']}"
+  printf '%s' "$line"
+}
+
+# The folders closed to other users: the owner's home, then AGENT_PRIVATE_DIRS. Prints them one per
+# line, or explains and returns 1 when one is unsafe to chmod 700.
+private_dirs() {
+  local raw d ok=0 owner_of
+  local -a dirs=("$OWNER_HOME")
+  raw="$(private_setting)"
+  local IFS=:
+  for d in $raw; do [[ -n "$d" ]] && dirs+=("$d"); done
+  unset IFS
+  for d in "${dirs[@]}"; do
+    case "$d" in
+      /|/Applications|/Library|/System|/Users|/Volumes|/bin|/cores|/dev|/etc|/opt|/private|/sbin|/tmp|/usr|/var|/usr/*|/System/*|/Library/*|/private/*)
+        echo "agent-user-setup: refusing system folder $d" >&2; ok=1; continue ;;
+      /*) ;;
+      *) echo "agent-user-setup: not an absolute path: $d" >&2; ok=1; continue ;;
+    esac
+    if [[ -L "$d" || ! -d "$d" ]]; then
+      echo "agent-user-setup: not an existing folder (or a symlink): $d" >&2; ok=1; continue
+    fi
+    owner_of="$(stat -f %Su "$d")"
+    if [[ "$owner_of" != "$OWNER" ]]; then
+      echo "agent-user-setup: $d belongs to $owner_of, not $OWNER (chmod 700 would lock $OWNER out)" >&2; ok=1; continue
+    fi
+  done
+  [[ $ok -eq 0 ]] || return 1
+  printf '%s\n' "${dirs[@]}"
+}
+
+if [[ $mode == dirs ]]; then
+  private_dirs
+  exit
+fi
+
+PRIVATE_DIRS=()
+while IFS= read -r d; do PRIVATE_DIRS+=("$d"); done < <(private_dirs || echo "__invalid__")
+if [[ " ${PRIVATE_DIRS[*]} " == *" __invalid__ "* ]]; then
+  echo "agent-user-setup: fix AGENT_PRIVATE_DIRS first (see --help); nothing changed" >&2
+  exit 1
+fi
+
 if [[ $mode == check ]]; then
   if id "$AGENT" >/dev/null 2>&1; then ok "user $AGENT exists"; else bad "user $AGENT missing"; fi
-  for d in "$OWNER_HOME" /opt/apps; do
+  for d in "${PRIVATE_DIRS[@]}"; do
     m="$(stat -f %Lp "$d")"
     if [[ "$m" == 700 ]]; then ok "$d is 700"; else bad "$d is $m, want 700"; fi
   done
   if [[ $EUID -eq 0 ]] && id "$AGENT" >/dev/null 2>&1; then
-    for p in "$OWNER_HOME" "$OWNER_HOME/.ssh" "$OWNER_HOME/.secrets.d" "$OWNER_HOME/.claude" /opt/apps/dev; do
+    for p in "${PRIVATE_DIRS[@]}" "$OWNER_HOME/.ssh" "$OWNER_HOME/.secrets.d" "$OWNER_HOME/.claude"; do
       if sudo -H -u "$AGENT" ls "$p" >/dev/null 2>&1; then bad "$AGENT can list $p"; else ok "$AGENT cannot list $p"; fi
     done
     if grep -q -E '^[A-Z_]*(TOKEN|SECRET|PASSWORD|_KEY)[A-Z_]*=' <<<"$(sudo -u "$AGENT" -i env)"; then
@@ -88,9 +149,8 @@ if id "$AGENT" >/dev/null 2>&1; then echo "user $AGENT exists"; else
   run dscl . create "/Users/$AGENT" IsHidden 1
 fi
 
-# 2. close home and /opt/apps
-run chmod 700 "$OWNER_HOME"
-run chmod 700 /opt/apps
+# 2. close home and the other private folders
+for d in "${PRIVATE_DIRS[@]}"; do run chmod 700 "$d"; done
 
 # 3. agent's settings, git identity, work folder
 for f in .claude/settings.json .codex/config.toml; do

@@ -4,6 +4,10 @@ All notable changes to these dotfiles are documented here.
 
 ## Unreleased
 
+- `agent-user-setup` closes your home folder plus the folders in `AGENT_PRIVATE_DIRS` (validated: existing, yours,
+  not a system folder) instead of a fixed `/opt/apps`; `--dirs` lists them. The agent setup stays opt-in: a test
+  fails if `install.sh` ever runs it.
+
 No release is tagged yet: this is the net change from the first version of the repository to now.
 
 ### Install
