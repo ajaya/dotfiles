@@ -190,8 +190,8 @@ Touch ID at the Mac, every time.
 ### 6. Harness settings for the `agent` user
 
 The guardrails above, set in the `agent` user's own `~/.claude/settings.json`, plus:
-`permissions.deny` for `Bash(secretd *)` and `Bash(security *)` (it must not open leases or read the
-keychain), `CLAUDE_CODE_SUBPROCESS_ENV_SCRUB=1`, and the sandbox with `allowUnsandboxedCommands: false`. Better
+`permissions.deny` for `Bash(security *)` (it must not read the keychain; it cannot open leases anyway, as
+secretd's owner socket is in your closed home folder), `CLAUDE_CODE_SUBPROCESS_ENV_SCRUB=1`, and the sandbox with `allowUnsandboxedCommands: false`. Better
 still for long unattended runs: run the session in a VM or a cloud sandbox and give it only the lease socket.
 
 ### Interactive vs autonomous, side by side
