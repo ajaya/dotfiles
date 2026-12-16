@@ -27,6 +27,7 @@ HERE="$(cd "$(dirname "$(readlink -f "${BASH_SOURCE[0]}")")/.." && pwd)"
 TEMPLATES="$HERE/agent/user"
 SCAN_SRC="$HERE/bin/git-secret-scan"
 SCAN_DST="/usr/local/libexec/agent-git-secret-scan"
+GITLEAKS_DST="/usr/local/libexec/agent-gitleaks"
 GITCONF_AGENT="/etc/gitconfig.agent"
 
 mode=dry
@@ -108,12 +109,17 @@ run sudo -u "$AGENT" git config --global init.defaultBranch master
 [[ -f "$SCAN_SRC" ]] || { echo "missing $SCAN_SRC" >&2; exit 1; }
 run install -d -o root -g wheel -m 755 /usr/local/libexec
 run install -o root -g wheel -m 755 "$SCAN_SRC" "$SCAN_DST"
+# the scan uses a root-owned copy of gitleaks, so nothing on the agent's PATH can stand in for it
+GITLEAKS_SRC="${AGENT_GITLEAKS:-$(sudo -H -u "$OWNER" bash -lc 'command -v gitleaks' 2>/dev/null || true)}"
+[[ -n "$GITLEAKS_SRC" ]] || { echo "gitleaks not found (brew install gitleaks, or AGENT_GITLEAKS=/path)" >&2; exit 1; }
+GITLEAKS_SRC="$(readlink -f "$GITLEAKS_SRC")"
+run install -o root -g wheel -m 755 "$GITLEAKS_SRC" "$GITLEAKS_DST"
 gitconf_agent="[hook \"agent-secret-scan\"]
 	event = pre-commit
-	command = $SCAN_DST pre-commit
+	command = GIT_SECRET_SCAN_GITLEAKS=$GITLEAKS_DST $SCAN_DST pre-commit
 [hook \"agent-secret-scan-push\"]
 	event = pre-push
-	command = $SCAN_DST pre-push"
+	command = GIT_SECRET_SCAN_GITLEAKS=$GITLEAKS_DST $SCAN_DST pre-push"
 if [[ $mode == apply ]]; then
   printf '%s\n' "$gitconf_agent" >"$GITCONF_AGENT"; chown root:wheel "$GITCONF_AGENT"; chmod 644 "$GITCONF_AGENT"
   echo "+ wrote $GITCONF_AGENT"

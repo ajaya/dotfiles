@@ -30,7 +30,10 @@
       "Bash(launchctl *)",
       "Bash(secret *)",
       "Bash(git push --force*)",
-      "Bash(git push -f*)"
+      "Bash(git push -f*)",
+      "Bash(git commit*--no-verify*)",
+      "Bash(git push*--no-verify*)",
+      "Bash(*SKIP_SECRET_SCAN*)"
     ]
   },
   "sandbox": {

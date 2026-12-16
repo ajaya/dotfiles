@@ -37,4 +37,31 @@ git push -q origin master 2>/dev/null || fail "clean push blocked"
 SKIP_SECRET_SCAN=1 git commit -qm leak 2>/dev/null || fail "SKIP_SECRET_SCAN did not skip"
 git push -q origin master 2>/dev/null && fail "push of a commit with a secret went through"
 
+# fail closed: no gitleaks on PATH blocks the commit, with the explicit opt-out named
+stub="$tmp/stub"; mkdir "$stub"
+ln -s "$(command -v git)" "$stub/git"; ln -s "$(command -v bash)" "$stub/bash"
+echo "more" >c.txt && git add c.txt
+PATH="$stub" git commit -qm nogitleaks 2>"$tmp/err" && fail "commit went through with gitleaks missing"
+grep -q "git-secret-scan: gitleaks not found" "$tmp/err" || fail "block did not come from the scan: $(cat "$tmp/err")"
+grep -q SKIP_SECRET_SCAN "$tmp/err" || fail "missing-gitleaks message does not name SKIP_SECRET_SCAN"
+PATH="$stub" SKIP_SECRET_SCAN=1 git commit -qm nogitleaks 2>/dev/null || fail "SKIP_SECRET_SCAN did not skip with gitleaks missing"
+
+# a pinned gitleaks wins over a planted one on PATH
+mkdir "$tmp/planted"
+printf '#!/bin/sh\ntouch "%s/planted-ran"\nexit 0\n' "$tmp" >"$tmp/planted/gitleaks"
+printf '#!/bin/sh\ntouch "%s/pinned-ran"\nexit 0\n' "$tmp" >"$tmp/pinned-gitleaks"
+chmod +x "$tmp/planted/gitleaks" "$tmp/pinned-gitleaks"
+echo "again" >d.txt && git add d.txt
+PATH="$tmp/planted:$PATH" GIT_SECRET_SCAN_GITLEAKS="$tmp/pinned-gitleaks" git commit -qm pinned 2>/dev/null || fail "pinned commit blocked"
+[[ -e "$tmp/pinned-ran" ]] || fail "pinned gitleaks did not run"
+[[ ! -e "$tmp/planted-ran" ]] || fail "gitleaks from PATH ran although one is pinned"
+
+# pre-push when the remote tip is not held locally: still scans the unpushed commits
+git reset -q --hard HEAD
+echo "token = \"$fake\"" >e.txt && git add e.txt && SKIP_SECRET_SCAN=1 git commit -qm leak2
+head_sha="$(git rev-parse HEAD)"
+printf 'refs/heads/master %s refs/heads/master %s\n' "$head_sha" 1111111111111111111111111111111111111111 \
+  | "$scan" pre-push 2>"$tmp/err" && fail "pre-push skipped a commit with a secret when the remote tip is unknown"
+grep -q "possible secret found" "$tmp/err" || fail "pre-push block did not come from the scan: $(cat "$tmp/err")"
+
 echo "git-secret-scan: all checks passed"
