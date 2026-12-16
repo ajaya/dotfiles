@@ -1,14 +1,20 @@
 #!/usr/bin/env python3
-"""Print the Brewfile without the entries already installed by other means.
+"""List the Brewfile entries already installed by other means.
 
-Usage: brew-skip.py BREWFILE  (filtered Brewfile on stdout, one line per
-skipped entry on stderr). An entry Homebrew itself installed is kept, so
-brew bundle still upgrades it. Otherwise:
+Usage: brew-skip.py BREWFILE  ("brew NAME" / "cask NAME" per entry to skip on
+stdout, as written in the Brewfile; the reason for each on stderr).
+install.sh passes them to brew bundle's own HOMEBREW_BUNDLE_BREW_SKIP and
+HOMEBREW_BUNDLE_CASK_SKIP. An entry Homebrew itself installed is never
+listed, so brew bundle still upgrades it. Otherwise:
 
   brew "NAME"  skipped when a command NAME is on PATH outside the system
                folders (macOS's own bash or git do not count);
   cask "NAME"  skipped when one of its apps is in /Applications or
                ~/Applications, or one of its commands is on PATH.
+
+Why not brew bundle's own adoption: it adopts an app only when it is the
+cask's exact version, and self-updating apps (Ollama) or standalone binaries
+(mise) rarely are, so brew bundle would install a second copy.
 
 BREW (default "brew") and DOTFILES_APP_DIRS (colon-separated) are for tests.
 """
@@ -74,7 +80,6 @@ def main(path):
                      if kind == "cask" and name.split("/")[-1] not in casks]
     artifacts = cask_artifacts(missing_casks)
 
-    skip = set()
     for i, kind, name in entries:
         short = name.split("/")[-1]
         if kind == "brew" and short not in formulae:
@@ -87,12 +92,8 @@ def main(path):
         else:
             continue
         if where:
-            skip.add(i)
+            print(f"{kind} {name}")
             print(f"  skipped {kind} {short}: already installed at {where}", file=sys.stderr)
-
-    for i, line in enumerate(lines):
-        if i not in skip:
-            print(line)
 
 
 if __name__ == "__main__":

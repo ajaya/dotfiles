@@ -99,14 +99,19 @@ install_linux_packages() {
   done
 }
 
-# brew bundle on the Brewfile minus the entries already installed by other
-# means (a standalone mise, the Ollama app): install/brew-skip.py lists them.
+# brew bundle on the Brewfile, skipping the entries already installed by other
+# means (a standalone mise, the Ollama app) through brew bundle's own
+# HOMEBREW_BUNDLE_BREW_SKIP / _CASK_SKIP; install/brew-skip.py finds them.
 install_brewfile() {
-  local tmp rc=0
-  tmp="$(mktemp -d)"
-  python3 -I "$DOTFILES/install/brew-skip.py" "$DOTFILES/Brewfile" > "$tmp/Brewfile" || rc=$?
-  [[ $rc -eq 0 ]] && { brew bundle --file="$tmp/Brewfile" || rc=$?; }
-  rm -rf "$tmp"
+  local rc=0 kind name brew_skip="${HOMEBREW_BUNDLE_BREW_SKIP:-}" cask_skip="${HOMEBREW_BUNDLE_CASK_SKIP:-}"
+  while read -r kind name; do
+    case "$kind" in
+      brew) brew_skip+=" $name" ;;
+      cask) cask_skip+=" $name" ;;
+    esac
+  done < <(python3 -I "$DOTFILES/install/brew-skip.py" "$DOTFILES/Brewfile")
+  HOMEBREW_BUNDLE_BREW_SKIP="${brew_skip# }" HOMEBREW_BUNDLE_CASK_SKIP="${cask_skip# }" \
+    brew bundle --file="$DOTFILES/Brewfile" || rc=$?
   [[ $rc -eq 0 ]] || return "$rc"
   # Your own packages: Homebrew's global Brewfile (~/.homebrew/Brewfile or
   # ~/.Brewfile; brew bundle add --global NAME). brew finds it; nothing

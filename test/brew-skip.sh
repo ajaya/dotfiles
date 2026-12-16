@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
-# install/brew-skip.py drops Brewfile entries installed by other means and
-# keeps the rest, using a fake brew.
+# install/brew-skip.py lists the Brewfile entries installed by other means
+# (and only those), using a fake brew.
 set -euo pipefail
 # cspell:ignore zzother zzmissing Zzmissing zzcli zzbrewed zzapp Zzapp zzcaskbrewed zznowhere
 
@@ -46,20 +46,16 @@ EOF
 out="$(BREW="$tmp/bin/brew" DOTFILES_APP_DIRS="$tmp/apps" PATH="$tmp/other:/usr/bin:/bin" \
   python3 -I "$repo_root/install/brew-skip.py" "$tmp/Brewfile" 2>"$tmp/err")"
 
-for kept in 'tap "some/tap"' 'brew "bash"' 'brew "zzbrewed"' 'brew "zznowhere"' 'cask "zzcaskbrewed"' 'cask "zzmissing"'; do
-  grep -qF "$kept" <<<"$out" || fail "dropped: $kept"
-done
-for gone in 'brew "zzother"' 'brew "some/tap/zzother"' 'cask "zzapp"' 'cask "zzcli"'; do
-  grep -qF "$gone" <<<"$out" && fail "kept: $gone"
-done
+# stdout: exactly the entries to skip, named as the Brewfile writes them.
+expected=$'brew zzother\nbrew some/tap/zzother\ncask zzapp\ncask zzcli'
+[[ "$out" == "$expected" ]] || fail "skip list: $out"
 grep -q "skipped cask zzapp: already installed at $tmp/apps/Zzapp.app" "$tmp/err" || fail "no app reason: $(cat "$tmp/err")"
 grep -q "skipped cask zzcli: already installed at $tmp/other/zzcli" "$tmp/err" || fail "no command reason"
 [[ "$(wc -l < "$tmp/err")" -eq 4 ]] || fail "expected 4 skips: $(cat "$tmp/err")"
 
-# brew failing (no output) keeps every entry rather than guessing.
+# brew failing (no output) skips nothing rather than guessing.
 out="$(BREW=/usr/bin/false DOTFILES_APP_DIRS="$tmp/apps" PATH="/usr/bin:/bin" \
   python3 -I "$repo_root/install/brew-skip.py" "$tmp/Brewfile" 2>/dev/null)"
-grep -qF 'cask "zzmissing"' <<<"$out" || fail "cask lost when brew fails"
-grep -qF 'brew "zznowhere"' <<<"$out" || fail "formula lost when brew fails"
+[[ -z "$out" ]] || fail "skipped entries when brew fails: $out"
 
 echo "brew-skip keeps and drops the expected entries"

@@ -206,7 +206,7 @@ dotfiles/
 │   ├── lib.sh                       #   state, platform, helpers
 │   ├── links.sh                     #   symlinks, local templates
 │   ├── packages.sh                  #   brew/apt/dnf, mise tools, completions
-│   ├── brew-skip.py                 #   Brewfile minus what other means installed
+│   ├── brew-skip.py                 #   Brewfile entries other means installed (brew bundle skips them)
 │   ├── git.sh                       #   ~/.gitconfig.local
 │   └── desktop.sh                   #   fonts, Ghostty (Linux), Rex (macOS), VS Code
 ├── Brewfile                         # macOS Homebrew packages
