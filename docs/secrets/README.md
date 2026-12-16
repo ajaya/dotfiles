@@ -122,7 +122,7 @@ flowchart LR
     check --> create["2 new value: provider API,<br/>or you paste one"]
     create --> verify["3 check the new value works"]
     verify --> swap["4 replace it in the vault<br/>(old kept as NAME__PREV)"]
-    swap --> copies["5 update copies:<br/>keychain, Docker, glab, files"]
+    swap --> copies["5 update copies:<br/>glab, gh, Docker, files"]
     copies --> revoke["6 revoke the old value"]
     revoke --> done["state.json: rotated date;<br/>remind warns before expiry"]
     check -. "stops safely at any step;<br/>rotate-secret resume ID" .-> pick
@@ -174,7 +174,12 @@ keeps a variable; `AGENT_RUN_VERBOSE=1` names what was removed. When an agent ne
 `secret run` command (agents are denied `secret run`, `unlock` and `set`).
 
 Leaks are caught twice: `git-secret-scan` (gitleaks) runs before every commit and push, and
-`agent-transcript-scrub` redacts agent transcripts nightly at 03:30 (log `~/Library/Logs/agent-transcript-scrub.log`).
+`agent-transcript-scrub` redacts agent transcripts nightly at 03:30 (log `~/Library/Logs/agent-transcript-scrub.log`;
+[scheduled jobs](../install.md#scheduled-jobs-macos)).
+
+Without gitleaks, `git-secret-scan` blocks the commit instead of skipping the scan. For one command you can opt out
+with `SKIP_SECRET_SCAN=1 git commit ...` (agents are denied it). `GIT_SECRET_SCAN_GITLEAKS=/path` pins the gitleaks
+binary the scan runs; `agent-user-setup` sets it for the agent's copy.
 
 ### Your first unattended night
 
@@ -187,7 +192,18 @@ Once:
    change (Contents and Pull requests read/write), stored with `secret set github-agent GH_TOKEN`.
 4. Its Claude login: `sudo -iu agent`, `claude`, `/login`; then `gh auth setup-git`; `exit`.
 5. Phone approval: settings in `~/.config/secretd/approve-ha.env`; test with
-   `SECRETD_APPROVE_TIMEOUT=120 secretd-approve-ha test "try" 1; echo $?` and tap Allow (prints `0`).
+   `SECRETD_APPROVE_TIMEOUT=120 secretd-approve-ha test "try" 1; echo $?` and tap Allow (prints `0`). `HA_URL` must
+   be `https://` (plain `http://` only for `localhost` or `127.0.0.1`, or with `HA_ALLOW_HTTP=1`).
+
+What steps 1 and 2 change on the machine (each prints what it runs; without `--apply`, `agent-user-setup` only
+shows it):
+
+| Command | Changes |
+|---|---|
+| `sudo bin/agent-user-setup --apply` | Creates the hidden standard user `agent` (home `/Users/agent`) and `/Users/agent/work`. Sets `chmod 700` on your home folder and on the projects folder (`/opt/apps`, written into the script; there is no variable for it), so other users cannot read them. Installs the agent's `.claude/settings.json` and `.codex/config.toml` from `agent/user/` (mode 600, owned by `agent`) and a global Git identity for `agent`. Installs root-owned copies of the scan and of gitleaks as `/usr/local/libexec/agent-git-secret-scan` and `/usr/local/libexec/agent-gitleaks`, writes `/etc/gitconfig.agent` (pre-commit and pre-push hooks) and includes it from the system Git config for repositories under `/Users/agent` only. It copies the `gitleaks` on your PATH; if that is a mise shim, set `AGENT_GITLEAKS=/path/to/gitleaks` to name the real binary |
+| `sudo bin/agent-egress install` | Copies itself to `/usr/local/libexec/agent-egress/agent-egress` and the allowlist to `/etc/agent-egress/allow.txt`, writes the LaunchDaemon `/Library/LaunchDaemons/local.agent-egress.plist` (refreshes the rules at boot and every 30 minutes; log `/var/log/agent-egress.log`), and loads the `pf` rules for the `agent` user under the `com.apple/agent-egress` anchor. `sudo bin/agent-egress off` removes the rules and the LaunchDaemon; the copied files stay |
+
+`sudo bin/agent-user-setup --check` verifies the result and changes nothing.
 
 Each night:
 
@@ -202,6 +218,17 @@ claude --dangerously-skip-permissions "fix the failing tests on a branch and ope
 Detach with `Ctrl-b d`. Each morning: `secretd log 50` (names only), `secretd close` if it is still open, then
 review its pull requests. Start with a read-mostly task and one grant; widen the lease when the log matches what
 the work needed.
+
+### Good to know
+
+- **A changed vault file is not served from memory.** If a group's file changes after `secret unlock` or
+  `secretd open` (`secret set`, `unset`, `import`, `edit`, or `rotate-secret` saving), `secretd` refuses that group
+  and logs it as stale: unlock or open again. `rotate-secret` likewise will not save over a group that changed
+  since it read it.
+- **`secretd open` refuses groups listed in `always-ask`**, as `secretd unlock` does.
+- **`cred-backup add` keeps every version.** Each run writes to `files/<UTC time>/<full path>` in the image, so an
+  earlier backup of the same path survives. Symlinks are followed (the target's content is stored), and the command
+  exits 1 when nothing was stored.
 
 ### Rotation
 
