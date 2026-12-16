@@ -100,6 +100,34 @@ grep -q 'svc' <<<"$("$rs" remind --dry-run)" || fail "remind did not report an e
 # no value outside the vault (state, registry, config dir)
 for v in old-1 "$new" "$newer"; do grep -rq -- "$v" "$tmp/conf" && fail "a value is stored in the config folder"; done
 
+# group names: whatever bin/secret accepts works, path tricks do not
+python3 - "$rs" <<'PY' || fail "group name validation differs from bin/secret"
+import importlib.machinery, importlib.util, sys
+loader = importlib.machinery.SourceFileLoader("rs", sys.argv[1])
+spec = importlib.util.spec_from_loader("rs", loader)
+m = importlib.util.module_from_spec(spec)
+loader.exec_module(m)
+v = m.Vault()
+for ok in ("svc", "1svc.prod", "a-b_c.d", "Z9"):
+    v.path(ok)
+for bad in ("", ".hidden", "-x", "../x", "a/b", "a b", "_x"):
+    try:
+        v.path(bad)
+    except m.Stop:
+        continue
+    sys.exit(f"accepted {bad!r}")
+PY
+
+# the service replaces the old value during create(), and the vault group is edited meanwhile: the new value
+# must still land in the vault, next to the hand edit
+printf '#!/bin/sh\nprintf by-hook | "%s" set svc ZZ_SVC_NOTE\n' "$secret" >"$tmp/hook"; chmod +x "$tmp/hook"
+before="$(val ZZ_SVC_TOKEN)"
+ROTATE_SECRET_FAKE_AUTOREVOKE=1 ROTATE_SECRET_FAKE_HOOK="$tmp/hook" "$rs" --yes svc 2>/dev/null || fail "rotation with a concurrent edit failed"
+after="$(val ZZ_SVC_TOKEN)"
+[[ "$after" == fake-* && "$after" != "$before" ]] || fail "new value lost after the service replaced the old one"
+[[ "$(val ZZ_SVC_NOTE)" == by-hook ]] || fail "concurrent hand edit lost"
+grep -qx "$after" "$tmp/valid" || fail "new value not valid at the service"
+
 # a group changed in the vault after rotate-secret read it is not overwritten from its older copy
 printf 'by-hand-1' | "$secret" set stale ZZ_STALE_A
 python3 - "$rs" "$secret" <<'PY' || fail "save over a changed vault group"
