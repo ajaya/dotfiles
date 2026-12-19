@@ -247,7 +247,7 @@ Shell history search and sync. Configured in `.config/atuin/config.toml`.
 | Search mode | Fuzzy |
 | Style | Compact |
 | Sync | Every 10 minutes; server from `ATUIN_SYNC_ADDRESS` in `~/.bash_local` (default `https://api.atuin.sh`) |
-| Secrets filter | On (hides commands with tokens/passwords) |
+| Secrets filter | On, plus `history_filter` and `cwd_filter`: a command that carries a secret is never saved or synced |
 | Enter accept | On (Enter runs selected command) |
 
 Keybindings (bound by `atuin init bash`, which `.bashrc` runs; it brings its own bash-preexec):

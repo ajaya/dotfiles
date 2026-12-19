@@ -1,18 +1,43 @@
 auto_sync = true
-update_check = true
+update_check = false # mise pins the version
 sync_frequency = "10m"
 search_mode = "fuzzy"
 style = "compact"
-secrets_filter = true
-# Never record commands carrying credentials that secrets_filter misses.
-history_filter = [
-  "glpat-",
-  "PRIVATE-TOKEN",
-  "Authorization: Bearer",
-  "--password",
-  "--totp",
-]
 enter_accept = true
 
-[daemon]
-# enabled = true
+# What never enters history. A filtered command still runs; it is just not saved on this machine, so it is never synced.
+# A command that starts with a space is not saved either. Single quotes keep the patterns literal (Rust regex syntax).
+secrets_filter = true # Atuin's own list: cloud keys, GitHub, GitLab, Slack and Stripe tokens, and others
+history_filter = [
+  # Secret-bearing flags with a value, and the ones already used here.
+  'glpat-',
+  'PRIVATE-TOKEN',
+  '--password',
+  '--totp',
+  '(?i)\s--?[a-z0-9-]*(password|passwd|pass|passphrase|token|secret|api-?key|access-?key|private-?key|secret-?key)[= ]+[^$\s-]',
+  # NAME=value where the name says it is a secret and the value is literal ($VAR and $(command) are fine).
+  '''(?i)\b[a-z0-9_]*(password|passwd|passphrase|secret|token|api_?key|access_?key|private_?key|credentials?)[a-z0-9_]*=["']?[^$\s"']''',
+  # HTTP credentials.
+  '(?i)authorization: *(bearer|basic|token)',
+  '(?i)(x-api-key|x-auth-token|cf-access-[a-z-]+|api-key): *[^$\s]',
+  '''\bcurl\b.*\s(-u|--user)[= ]*["']?[^$\s"':]*:[^$\s]''',
+  '[a-z][a-z0-9+.-]*://[^/\s:@$]*:[^/\s@$]+@',
+  # Tools that take a password as an argument.
+  '\b(mysql|mysqldump|mariadb)\b.*\s-p[^\s]',
+  '\bsshpass\s+-p',
+  '\bsecurity\s+(add|set)-[a-z-]*password.*\s-w\s*[^\s]',
+  '\bopenssl\b.*\bpass:',
+  '\batuin\s+(account\s+)?(login|register|key|change-password)\b',
+  # A secret typed into a pipe.
+  '(?i)\b(echo|printf)\b.*\|.*(login|passwd|password|secret|--with-token|chpasswd)',
+  # Key material.
+  'eyJ[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{10,}',
+  '-----BEGIN [A-Z ]*PRIVATE KEY',
+  'AGE-SECRET-KEY-1',
+]
+# Nothing typed inside these directories is saved.
+cwd_filter = ['/\.ssh(/|$)', '/\.gnupg(/|$)', '/\.aws(/|$)', '/\.secrets\.d(/|$)']
+
+# AI conversations are not history: never record or sync them.
+[threads]
+enabled = false

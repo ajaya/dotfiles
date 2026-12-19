@@ -7,6 +7,9 @@ All notable changes to these dotfiles are documented here.
 - `agent-user-setup` closes your home folder plus the folders in `AGENT_PRIVATE_DIRS` (validated: existing, yours,
   not a system folder) instead of a fixed `/opt/apps`; `--dirs` lists them. The agent setup stays opt-in: a test
   fails if `install.sh` ever runs it.
+- Atuin 18.29.0. Commands that carry a secret are no longer saved to history, so they are never synced: literal
+  `NAME=secret` values, secret flags, HTTP credentials, passwords in URLs, key material, and anything typed in `~/.ssh`,
+  `~/.gnupg`, `~/.aws` or `~/.secrets.d`. AI conversations are never recorded.
 
 No release is tagged yet: this is the net change from the first version of the repository to now.
 
