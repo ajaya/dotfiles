@@ -1,0 +1,120 @@
+#!/usr/bin/env bash
+# Bootstrap Docker Sandboxes (sbx) for local Linux container development on macOS:
+# signs in (if needed), disables llmman and product telemetry (optional),
+# initializes the global network policy if unset, configures managed SSH, and
+# optionally creates a named shell sandbox + Docker SSH context.
+set -euo pipefail
+
+name=""
+cpus="4"
+memory="16g"
+kit=""
+workspace=""
+policy="balanced"
+disable_llmman=1
+disable_telemetry=1
+restart_daemon=0
+
+usage() {
+  cat <<'EOF'
+Usage: sbx-setup [OPTIONS]
+
+Configure Docker Sandboxes (sbx) on this machine and optionally create a
+local shell sandbox with a matching Docker SSH context (sbx-<name>).
+
+Options:
+  --profile NAME       Sandbox name to create (and Docker context sbx-NAME; alias: --name)
+  --cpus N             vCPUs for the sandbox (default: 4)
+  --memory SIZE        RAM limit for the sandbox, e.g. 8g, 16g (default: 16g)
+  --kit PATH           Optional v3 Mixin Kit directory/reference (--kit)
+  --workspace PATH     Host directory to mount read/write at the identical path
+  --policy POLICY      Initial global network policy if unset (default: balanced)
+  --keep-llmman        Keep model.server.enabled at its current value
+  --keep-telemetry     Keep telemetry.disabled at its current value
+  --restart-daemon     Force sbx daemon restart even if sandboxes are running
+  -h, --help           Show this help
+EOF
+}
+
+while [[ $# -gt 0 ]]; do
+  case "$1" in
+    --name|--profile) name="${2:?$1 requires a value}"; shift 2 ;;
+    --cpus) cpus="${2:?--cpus requires a value}"; shift 2 ;;
+    --memory) memory="${2:?--memory requires a value}"; shift 2 ;;
+    --kit) kit="${2:?--kit requires a value}"; shift 2 ;;
+    --workspace) workspace="${2:?--workspace requires a value}"; shift 2 ;;
+    --policy) policy="${2:?--policy requires a value}"; shift 2 ;;
+    --keep-llmman) disable_llmman=0; shift ;;
+    --keep-telemetry) disable_telemetry=0; shift ;;
+    --restart-daemon) restart_daemon=1; shift ;;
+    -h|--help) usage; exit 0 ;;
+    *) echo "sbx-setup: unknown option: $1" >&2; usage >&2; exit 2 ;;
+  esac
+done
+
+command -v sbx >/dev/null 2>&1 || { echo "sbx-setup: sbx not found (brew trust docker/tap && brew install docker/tap/sbx)" >&2; exit 1; }
+command -v docker >/dev/null 2>&1 || { echo "sbx-setup: docker CLI not found (brew install docker)" >&2; exit 1; }
+
+if ! sbx --no-input ls >/dev/null 2>&1; then
+  echo "== Signing in to Docker Sandboxes =="
+  sbx login
+fi
+
+need_restart=0
+if [[ $disable_llmman -eq 1 ]]; then
+  if [[ "$(sbx --no-input settings get model.server.enabled 2>/dev/null || true)" != "false" ]]; then
+    sbx --no-input settings set model.server.enabled false
+    need_restart=1
+  fi
+fi
+if [[ $disable_telemetry -eq 1 ]]; then
+  if [[ "$(sbx --no-input settings get telemetry.disabled 2>/dev/null || true)" != "true" ]]; then
+    sbx --no-input settings set telemetry.disabled true
+    need_restart=1
+  fi
+fi
+if [[ $need_restart -eq 1 ]]; then
+  sbx_list="$(sbx --no-input ls 2>/dev/null || true)"
+  if [[ $restart_daemon -eq 1 ]] || ! grep -q 'running' <<<"$sbx_list"; then
+    echo "== Restarting sbx daemon to apply settings =="
+    sbx daemon restart
+  else
+    echo "Warning: running sandboxes detected; run 'sbx daemon restart' (or re-run with --restart-daemon) to apply settings." >&2
+  fi
+fi
+
+if ! sbx --no-input policy ls >/dev/null 2>&1; then
+  echo "== Initializing global network policy ($policy) =="
+  sbx --no-input policy init "$policy"
+fi
+
+echo "== Configuring managed SSH (*.sbx) =="
+sbx setup ssh
+
+if [[ -n "$name" ]]; then
+  if ! sbx --no-input inspect "$name" >/dev/null 2>&1; then
+    echo "== Creating shell sandbox $name ($cpus vCPU, $memory RAM) =="
+    create_args=(create --name "$name" --cpus "$cpus" --memory "$memory")
+    if [[ -n "$kit" ]]; then
+      sbx kit validate "$kit"
+      create_args+=(--kit "$kit")
+    fi
+    create_args+=(shell)
+    if [[ -n "$workspace" ]]; then
+      create_args+=("$workspace")
+    fi
+    sbx "${create_args[@]}"
+  else
+    echo "Sandbox '$name' already exists; skipping create"
+  fi
+
+  ctx="sbx-$name"
+  if ! docker context inspect "$ctx" >/dev/null 2>&1; then
+    echo "== Creating Docker SSH context $ctx =="
+    docker context create "$ctx" --docker "host=ssh://${name}.sbx"
+  else
+    echo "Docker context '$ctx' already exists; skipping create"
+  fi
+fi
+
+echo "sbx-setup: complete"

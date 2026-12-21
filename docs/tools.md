@@ -85,7 +85,8 @@ macOS, `os = ["linux"]` entries in `.config/mise/conf.d/dotfiles-clis.toml` on L
 | Tool | What it does | Config |
 |------|-------------|--------|
 | [Colima](https://github.com/abiosoft/colima) | Docker engine VM for macOS | `colima start --cpu 4 --memory 8` |
-| [Docker CLI](https://docs.docker.com/engine/reference/commandline/cli/) + Compose | Container CLI for app services | Docker context `colima` |
+| [Docker Sandboxes (`sbx`)](https://docs.docker.com/sandboxes/) | Lightweight microVM Docker runtime for macOS (Apple silicon) | `sbx-setup --profile <name> --cpus 4 --memory 16g --workspace <dir>` |
+| [Docker CLI](https://docs.docker.com/engine/reference/commandline/cli/) + Compose + Buildx | Container CLI, Compose, and Buildx plugins | Docker context `colima` or `sbx-<name>` |
 | [AWS CLI](https://aws.amazon.com/cli/) | AWS command line | completion in `.bashrc`; `AWS_PROFILE` in `~/.bash_local` |
 | [jira-cli](https://github.com/ankitpokhrel/jira-cli) | Jira from the terminal (`jira`) | token in the vault: `secret run jira -- jira ...` |
 | [Oracle Instant Client](https://www.oracle.com/database/technologies/instant-client.html) | `ruby-oci8` libraries and `sqlplus` | `OCI_DIR` in `~/.bash_local` |

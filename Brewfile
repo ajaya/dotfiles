@@ -8,6 +8,7 @@
 # jira-cli, confluence-cli and the AWS CLI in .config/mise/conf.d/dotfiles-clis.toml
 # (pinned, same on every platform).
 
+tap "docker/tap"
 tap "modem-dev/tap"
 tap "instantclienttap/instantclient"
 tap "oven-sh/bun"
@@ -53,11 +54,13 @@ brew "watch"
 brew "wget"
 brew "yq"
 
-# App development: Docker via Colima, database clients
+# App development: Docker via Colima or Docker Sandboxes (sbx), database clients
 brew "colima"
 brew "ctop"           # container monitor
 brew "docker"
+brew "docker-buildx"
 brew "docker-compose"
+cask "docker/tap/sbx" if Hardware::CPU.arm?
 brew "overmind"       # Procfile process manager (tmux)
 brew "docker-credential-helper"   # registry logins in the macOS keychain (~/.docker/config.json credsStore: osxkeychain)
 brew "sops"

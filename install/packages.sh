@@ -99,11 +99,23 @@ install_linux_packages() {
   done
 }
 
+# Trust all taps declared in the Brewfile (Homebrew 7+ requires trusting taps
+# before installing casks from them).
+trust_brewfile_taps() {
+  brew trust --help >/dev/null 2>&1 || return 0
+  local tap
+  while IFS= read -r tap; do
+    [[ -n "$tap" ]] || continue
+    brew trust "$tap" >/dev/null 2>&1 || note "Could not trust tap $tap"
+  done < <(sed -n -E 's/^[[:space:]]*tap[[:space:]]+["'\'']([^"'\'']+)["'\''].*/\1/p' "$DOTFILES/Brewfile")
+}
+
 # brew bundle on the Brewfile, skipping the entries already installed by other
 # means (a standalone mise, the Ollama app) through brew bundle's own
 # HOMEBREW_BUNDLE_BREW_SKIP / _CASK_SKIP; install/brew-skip.py finds them.
 install_brewfile() {
   local rc=0 kind name brew_skip="${HOMEBREW_BUNDLE_BREW_SKIP:-}" cask_skip="${HOMEBREW_BUNDLE_CASK_SKIP:-}"
+  trust_brewfile_taps
   while read -r kind name; do
     case "$kind" in
       brew) brew_skip+=" $name" ;;

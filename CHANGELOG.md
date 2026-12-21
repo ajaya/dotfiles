@@ -4,6 +4,9 @@ All notable changes to these dotfiles are documented here.
 
 ## Unreleased
 
+- Added `docker/tap` (`docker/tap/sbx` on Apple silicon) and `docker-buildx` to `Brewfile`, updated
+  `install/packages.sh` to automatically trust taps declared in `Brewfile`, and added `bin/sbx-setup` to bootstrap
+  Docker Sandboxes (`sbx`) settings, policy, managed SSH, and optional named shell sandbox + Docker SSH context.
 - `agent-user-setup` closes your home folder plus the folders in `AGENT_PRIVATE_DIRS` (validated: existing, yours,
   not a system folder) instead of a fixed `/opt/apps`; `--dirs` lists them. The agent setup stays opt-in: a test
   fails if `install.sh` ever runs it.
