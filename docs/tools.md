@@ -130,7 +130,6 @@ npm and skips install scripts unless the tool opts in with `npm_args`
 | [rtk](https://www.rtk-ai.app/) | CLI proxy for compact command output in AI-assisted workflows | standalone |
 | [GitHub Copilot CLI](https://docs.github.com/en/copilot/concepts/agents/about-copilot-cli) | Copilot coding agent in the terminal | standalone |
 | [Antigravity CLI](https://antigravity.google/product/antigravity-cli) | Google's coding agent in the terminal (`agy`, macOS) | standalone |
-| [pi](https://github.com/earendil-works/pi) | Coding agent in the terminal | mise (`aqua:` backend) |
 
 
 ## Configuration

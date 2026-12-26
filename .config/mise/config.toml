@@ -30,4 +30,3 @@ aube = "2.10.1"
 "npm:@googleworkspace/cli" = { version = "0.22.5", npm_args = "--ignore-scripts=false" }  # gws: postinstall fetches the release binary (sha256-checked)
 "npm:pinchtab" = { version = "0.15.2", npm_args = "--ignore-scripts=false" }  # pinchtab: postinstall fetches the release binary (checksum-checked)
 "npm:tmux-ide" = { version = "2.9.15", npm_args = "--ignore-scripts=false" }  # tmux-ide: postinstall links its workspace packages (as npm -g did)
-"aqua:earendil-works/pi" = "1.4.0"                # pi: release binary, aqua checksums
