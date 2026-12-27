@@ -19,7 +19,7 @@
 # source this file or open a new shell before rerunning ./install.sh)
 # export DOTFILES_GITLAB_HOSTS="gitlab.example.com gitlab.other.example"
 
-# Atuin sync server (default is https://api.atuin.sh)
+# Atuin sync server, only to override sync_address in .config/atuin/config.toml on this machine
 # export ATUIN_SYNC_ADDRESS="https://your-atuin-host.example.com"
 
 # ======================================================================

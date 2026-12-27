@@ -117,6 +117,17 @@ if command -v atuin &>/dev/null && ! declare -F __atuin_history >/dev/null; then
   unset ATUIN_NOBIND   # earlier versions exported it; open terminals still pass it on
   eval "$(atuin init bash)"
 fi
+# Atuin's bash-preexec stops HISTCONTROL from skipping commands that start with a space, so they would stay in bash's
+# own history. Drop each one at the next prompt, after Atuin has seen (and skipped) it.
+if declare -F __atuin_history >/dev/null && ! declare -F __drop_spaced_history >/dev/null; then
+  __drop_spaced_history() {
+    local last
+    last=$(HISTTIMEFORMAT='' builtin history 1)
+    [[ $last =~ ^\ *([0-9]+)[*\ ]\ [[:space:]] ]] && builtin history -d "${BASH_REMATCH[1]}"
+    return 0
+  }
+  precmd_functions+=(__drop_spaced_history)
+fi
 
 # AWS completion
 if complete -p aws &>/dev/null; then

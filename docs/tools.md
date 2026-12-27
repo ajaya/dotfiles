@@ -240,22 +240,26 @@ Disabled modules: `package`, `nodejs`.
 
 ### Atuin
 
-Shell history search and sync. Configured in `.config/atuin/config.toml`.
+Shell history search and sync. Configured in `.config/atuin/config.toml`, which `install.sh` links on every machine.
+Only what differs from Atuin's own defaults, or must not change with them, is set there.
 
 | Setting | Value |
 |---------|-------|
 | Search mode | Fuzzy |
 | Style | Compact |
-| Sync | Every 10 minutes; server from `ATUIN_SYNC_ADDRESS` in `~/.bash_local` (default `https://api.atuin.sh`) |
+| Sync | Every 10 minutes; server from `sync_address` in the config; `ATUIN_SYNC_ADDRESS` in `~/.bash_local` overrides it on one machine |
 | Secrets filter | On, plus `history_filter` and `cwd_filter`: a command that carries a secret is never saved or synced |
-| Enter accept | On (Enter runs selected command) |
+| Enter accept | On (Enter runs selected command; Tab puts it on the prompt to edit) |
+| Columns | Exit code, duration, time, command |
+| Leading space | The command is saved neither by Atuin nor in `~/.bash_history` (a hook in `.bashrc`) |
+| AI conversations | Never recorded (`[threads]` off) |
 
 Keybindings (bound by `atuin init bash`, which `.bashrc` runs; it brings its own bash-preexec):
 
 | Key | Action |
 |-----|--------|
-| `Ctrl-R` | Search history (replaces default) |
-| `Up arrow` | Browse history with context |
+| `Ctrl-R` | Search history (replaces default); again: this repository, directory, terminal, machine |
+| `Up arrow` | Browse this terminal's own commands, newest first |
 
 ### FZF
 

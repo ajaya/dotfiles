@@ -1,7 +1,11 @@
+# The default server for every machine with these dotfiles, tracked on purpose. To use another one on a single machine,
+# set ATUIN_SYNC_ADDRESS in ~/.bash_local.
+sync_address = "https://atuin.clearstack.io"
 auto_sync = true
 update_check = false # mise pins the version
 sync_frequency = "10m"
 search_mode = "fuzzy"
+filter_mode_shell_up_key_binding = "session" # Up: only this terminal's commands; Ctrl-R still searches everything
 style = "compact"
 enter_accept = true
 
@@ -37,6 +41,14 @@ history_filter = [
 ]
 # Nothing typed inside these directories is saved.
 cwd_filter = ['/\.ssh(/|$)', '/\.gnupg(/|$)', '/\.aws(/|$)', '/\.secrets\.d(/|$)']
+
+# Ctrl-R opens on the first filter; each further Ctrl-R moves to the next.
+[search]
+filters = ["global", "workspace", "directory", "session", "host"]
+
+# The exit code first, so a failed command is seen before it is run again.
+[ui]
+columns = ["exit", "duration", "time", "command"]
 
 # AI conversations are not history: never record or sync them.
 [threads]

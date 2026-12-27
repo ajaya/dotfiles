@@ -13,6 +13,8 @@ All notable changes to these dotfiles are documented here.
 - Atuin 18.29.0. Commands that carry a secret are no longer saved to history, so they are never synced: literal
   `NAME=secret` values, secret flags, HTTP credentials, passwords in URLs, key material, and anything typed in `~/.ssh`,
   `~/.gnupg`, `~/.aws` or `~/.secrets.d`. AI conversations are never recorded.
+- Atuin: Up shows only this terminal's commands. Ctrl-R searches everything, then this repository, directory, terminal
+  and machine, and shows exit codes. A command that starts with a space no longer stays in `~/.bash_history`.
 
 No release is tagged yet: this is the net change from the first version of the repository to now.
 
@@ -44,7 +46,7 @@ No release is tagged yet: this is the net change from the first version of the r
   atuin (plain `atuin init bash`), aws completion. History settings moved from `.bash_profile` to `.bashrc`.
 - `.bash_profile` loads the old `~/.secrets` only on a machine without a vault, and says so; it sets a UTF-8
   `LANG` default and sets `GPG_TTY` only with a terminal.
-- Atuin: the sync server comes from `ATUIN_SYNC_ADDRESS` in `~/.bash_local`; `history_filter` drops commands with
+- Atuin: the sync server is `sync_address` in its config (`ATUIN_SYNC_ADDRESS` overrides it); `history_filter` drops commands with
   GitLab tokens, bearer headers, `--password` and `--totp`.
 - `pdfunlock` passes the PDF password to `qpdf` through a 0600 file, not the command line.
 - `agy` and the other agents start through `agent-run`.
