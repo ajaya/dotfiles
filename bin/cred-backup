@@ -38,7 +38,9 @@ case "$cmd" in
     for src in "$@"; do
       abs=$(cd "$(dirname "$src")" && pwd)/$(basename "$src")
       [ -e "$abs" ] || { echo "skip (missing): $abs" >&2; continue; }
-      rsync -aRL "$abs" "$MNT/files/$stamp/"
+      # .terraform/ holds provider binaries (about 200 MB each) that terraform init fetches again; the lock file stays.
+      rsync -aRL --exclude='.terraform/' "$abs" "$MNT/files/$stamp/" \
+        || { rm -rf "${MNT:?}/files/$stamp"; echo "cred-backup: copy failed; nothing of this run is kept" >&2; exit 1; }
       while IFS= read -r -d '' f; do
         rel=${f#"$MNT/files"}
         printf '%s\t%s\t%s\t%s\n' "$today" "$(shasum -a 256 "$f" | cut -d' ' -f1)" "$(stat -f %z "$f")" "$rel" >> "$MNT/MANIFEST.tsv"
