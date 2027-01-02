@@ -14,7 +14,7 @@ compile = false
 # tool lock. A host whose provisioning owns ~/.config/mise/config.toml keeps its
 # own file: install.sh does not link this one there (docs/install.md#provisioned-hosts).
 [tools]
-ruby = "4.0.10"
+ruby = "4.1.0"
 node = "26.13.1"
 python = "3.14.10"
 starship = "1.27.0"
